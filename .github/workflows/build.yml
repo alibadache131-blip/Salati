@@ -45,8 +45,15 @@ jobs:
         with:
           name: Salati-aab-GooglePlay
           path: out/Salati.aab
-      - name: Publier une version téléchargeable (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Numéro de version (depuis app/build.gradle)
+        id: ver
+        run: echo "v=v$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_OUTPUT"
+      - name: Publier la version téléchargeable (automatique sur main et sur les tags)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.v }}
+          name: صلاتي ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: "حمّل Salati.apk أدناه وثبّته على هاتف أندرويد. — Téléchargez Salati.apk ci-dessous."
           files: out/Salati.apk
