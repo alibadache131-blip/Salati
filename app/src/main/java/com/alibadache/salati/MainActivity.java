@@ -1,6 +1,13 @@
 package com.alibadache.salati;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -34,6 +41,10 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private static final int REQ_SPEECH = 41;
     private static final int REQ_FILE = 42;
+    private static final int REQ_SAVE = 43;
+    private static final int REQ_LOC = 44;
+    private String pendingSave;
+    private boolean locSent;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -57,9 +68,12 @@ public class MainActivity extends Activity {
                 fileCallback = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
+                boolean image = false;
+                String[] types = params.getAcceptTypes();
+                if (types != null) for (String t : types) if (t != null && t.startsWith("image")) image = true;
+                i.setType(image ? "image/*" : "*/*");
                 try {
-                    startActivityForResult(Intent.createChooser(i, "صورة الطفل"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(i, image ? "صورة الطفل" : "النسخة الاحتياطية"), REQ_FILE);
                 } catch (ActivityNotFoundException e) {
                     fileCallback = null;
                     return false;
@@ -105,6 +119,30 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) vb.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
                 else vb.vibrate(120);
             } catch (Exception ignored) { }
+        }
+
+        /** حفظ النسخة الاحتياطية: يختار الوالدان المكان (الهاتف أو Google Drive) */
+        @JavascriptInterface
+        public void saveFile(final String name, final String content) {
+            runOnUiThread(() -> {
+                pendingSave = content;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                try { startActivityForResult(i, REQ_SAVE); }
+                catch (ActivityNotFoundException e) { pendingSave = null; sendJs("window.onSaved&&window.onSaved(false)"); }
+            });
+        }
+
+        /** تحديد الموقع (تقريبي) لحساب أوقات الصلاة — لا يُرسل إلى أيّ مكان */
+        @JavascriptInterface
+        public void locate() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+                } else doLocate();
+            });
         }
 
         /** فتح رابط (تطبيق Claude أو المتصفح) */
@@ -176,6 +214,60 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void sendJs(final String js) {
+        runOnUiThread(() -> web.evaluateJavascript("try{" + js + "}catch(e){}", null));
+    }
+
+    private void sendLoc(Location l, String err) {
+        if (locSent) return;
+        locSent = true;
+        try {
+            JSONObject o = new JSONObject();
+            if (l != null) o.put("ok", true).put("lat", l.getLatitude()).put("lng", l.getLongitude());
+            else o.put("ok", false).put("error", err);
+            sendJs("window.onLocate&&window.onLocate(" + o.toString() + ")");
+        } catch (Exception ignored) { }
+    }
+
+    @SuppressLint("MissingPermission")
+    private void doLocate() {
+        locSent = false;
+        try {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null) { sendLoc(null, "الموقع غير متاح"); return; }
+            Location best = null;
+            for (String p : lm.getProviders(true)) {
+                Location l = lm.getLastKnownLocation(p);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            }
+            if (best != null && System.currentTimeMillis() - best.getTime() < 7L * 24 * 3600 * 1000) { sendLoc(best, null); return; }
+            String prov = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER
+                    : lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ? LocationManager.GPS_PROVIDER : null;
+            if (prov == null) { if (best != null) sendLoc(best, null); else sendLoc(null, "فعّلوا الموقع في إعدادات الهاتف"); return; }
+            final Location fallback = best;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> sendLoc(fallback, "انتهت مهلة تحديد الموقع"), 20000);
+            if (Build.VERSION.SDK_INT >= 30) {
+                lm.getCurrentLocation(prov, null, getMainExecutor(), l -> sendLoc(l != null ? l : fallback, "تعذّر تحديد الموقع"));
+            } else {
+                lm.requestSingleUpdate(prov, new android.location.LocationListener() {
+                    @Override public void onLocationChanged(Location l) { sendLoc(l, null); }
+                    @Override public void onStatusChanged(String a, int b, Bundle c) { }
+                    @Override public void onProviderEnabled(String a) { }
+                    @Override public void onProviderDisabled(String a) { }
+                }, Looper.getMainLooper());
+            }
+        } catch (Exception e) { sendLoc(null, "تعذّر تحديد الموقع"); }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_LOC) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) doLocate();
+            else { locSent = false; sendLoc(null, "لم يُسمح بالوصول إلى الموقع"); }
+        }
+    }
+
     private void sendClaude(JSONObject r) {
         final String js = "try{window.onClaude&&window.onClaude(" + r.toString() + ")}catch(e){}";
         runOnUiThread(() -> web.evaluateJavascript(js, null));
@@ -196,6 +288,15 @@ public class MainActivity extends Activity {
                 if (r != null && !r.isEmpty()) text = r.get(0);
             }
             sendSpeech(text);
+        } else if (requestCode == REQ_SAVE) {
+            boolean ok = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingSave != null) {
+                try (OutputStream os = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    if (os != null) { os.write(pendingSave.getBytes(StandardCharsets.UTF_8)); ok = true; }
+                } catch (Exception ignored) { }
+            }
+            pendingSave = null;
+            sendJs("window.onSaved&&window.onSaved(" + ok + ")");
         } else if (requestCode == REQ_FILE && fileCallback != null) {
             Uri[] res = null;
             if (resultCode == RESULT_OK && data != null && data.getData() != null) res = new Uri[]{data.getData()};

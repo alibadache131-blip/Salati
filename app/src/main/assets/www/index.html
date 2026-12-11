@@ -237,12 +237,11 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid #e2cd
 /* ============ بيانات ثابتة ============ */
 const PRAYERS=[
   {k:'fajr',n:'الفجر'},{k:'dhuhr',n:'الظهر'},{k:'asr',n:'العصر'},{k:'maghrib',n:'المغرب'},{k:'isha',n:'العشاء'}];
-const CITIES=[
- ['الجزائر العاصمة',36.7538,3.0588],['وهران',35.6971,-0.6308],['قسنطينة',36.365,6.6147],['عنابة',36.9,7.7667],
- ['البليدة',36.47,2.83],['سطيف',36.19,5.41],['باتنة',35.555,6.174],['تلمسان',34.878,-1.315],['بجاية',36.75,5.084],
- ['تيزي وزو',36.712,4.046],['الشلف',36.165,1.334],['المدية',36.264,2.754],['مستغانم',35.931,0.089],['الجلفة',34.673,3.263],
- ['سكيكدة',36.876,6.906],['بسكرة',34.85,5.728],['ورقلة',31.95,5.325],['غرداية',32.49,3.673],['بشار',31.617,-2.215],
- ['تمنراست',22.785,5.522],['مكة المكرمة',21.4225,39.8262],['المدينة المنورة',24.4672,39.6111]];
+/* [الاسم، خط العرض، خط الطول، طريقة الحساب المقترحة، المجموعة] */
+const DZ=[['أدرار',27.874,-0.293],['الشلف',36.165,1.334],['الأغواط',33.8,2.865],['أم البواقي',35.877,7.113],['باتنة',35.555,6.174],['بجاية',36.75,5.084],['بسكرة',34.85,5.728],['بشار',31.617,-2.215],['البليدة',36.47,2.83],['البويرة',36.375,3.9],['تمنراست',22.785,5.522],['تبسة',35.404,8.124],['تلمسان',34.878,-1.315],['تيارت',35.371,1.317],['تيزي وزو',36.712,4.046],['الجزائر العاصمة',36.7538,3.0588],['الجلفة',34.673,3.263],['جيجل',36.82,5.766],['سطيف',36.19,5.41],['سعيدة',34.83,0.152],['سكيكدة',36.876,6.906],['سيدي بلعباس',35.19,-0.63],['عنابة',36.9,7.767],['قالمة',36.462,7.426],['قسنطينة',36.365,6.615],['المدية',36.264,2.754],['مستغانم',35.931,0.089],['المسيلة',35.705,4.542],['معسكر',35.398,0.14],['ورقلة',31.95,5.325],['وهران',35.697,-0.633],['البيض',33.68,1.02],['إليزي',26.5,8.47],['برج بوعريريج',36.073,4.761],['بومرداس',36.766,3.477],['الطارف',36.767,8.313],['تندوف',27.671,-8.147],['تيسمسيلت',35.607,1.811],['الوادي',33.368,6.867],['خنشلة',35.435,7.143],['سوق أهراس',36.286,7.951],['تيبازة',36.589,2.447],['ميلة',36.45,6.264],['عين الدفلى',36.264,1.968],['النعامة',33.267,-0.317],['عين تموشنت',35.297,-1.14],['غرداية',32.49,3.673],['غليزان',35.737,0.556],['تيميمون',29.263,0.231],['برج باجي مختار',21.33,0.95],['أولاد جلال',34.42,5.06],['بني عباس',30.13,-2.17],['عين صالح',27.19,2.48],['عين قزام',19.57,5.77],['تقرت',33.1,6.06],['جانت',24.55,9.48],['المغير',33.95,5.92],['المنيعة',30.58,2.88]];
+const WORLD=[['تونس',36.806,10.181,'Tunisia'],['صفاقس',34.74,10.76,'Tunisia'],['الرباط',34.02,-6.83,'Morocco'],['الدار البيضاء',33.573,-7.589,'Morocco'],['فاس',34.033,-5.0,'Morocco'],['مراكش',31.63,-8.0,'Morocco'],['وجدة',34.68,-1.91,'Morocco'],['طرابلس',32.887,13.191,'Egyptian'],['بنغازي',32.116,20.068,'Egyptian'],['نواكشوط',18.08,-15.98,'MWL'],['القاهرة',30.044,31.236,'Egyptian'],['الإسكندرية',31.2,29.92,'Egyptian'],['مكة المكرمة',21.4225,39.8262,'UmmAlQura'],['المدينة المنورة',24.4672,39.6111,'UmmAlQura'],['الرياض',24.713,46.675,'UmmAlQura'],['جدة',21.543,39.173,'UmmAlQura'],['دبي',25.204,55.27,'Dubai'],['أبو ظبي',24.454,54.377,'Dubai'],['الدوحة',25.285,51.531,'Qatar'],['الكويت',29.376,47.977,'Kuwait'],['عمّان',31.95,35.93,'MWL'],['إسطنبول',41.008,28.978,'Turkey'],['باريس',48.857,2.352,'MWL'],['ليون',45.764,4.836,'MWL'],['مرسيليا',43.296,5.37,'MWL'],['تولوز',43.604,1.444,'MWL'],['ليل',50.629,3.057,'MWL'],['بروكسل',50.85,4.35,'MWL'],['جنيف',46.204,6.143,'MWL'],['برلين',52.52,13.405,'MWL'],['مدريد',40.417,-3.704,'MWL'],['روما',41.903,12.496,'MWL'],['لندن',51.507,-0.128,'Moonsighting'],['مونتريال',45.502,-73.567,'ISNA'],['نيويورك',40.713,-74.006,'ISNA']];
+const CITIES=DZ.map(c=>[c[0],c[1],c[2],'MWL','dz']).concat(WORLD.map(c=>[c[0],c[1],c[2],c[3],'w']));
+const METHODS=[['MWL','رابطة العالم الإسلامي (الجزائر 18°/17°)'],['Morocco','المغرب (19°/17°)'],['Tunisia','تونس (18°/18°)'],['Egyptian','الهيئة المصرية العامة للمساحة'],['UmmAlQura','أم القرى (السعودية)'],['Dubai','الإمارات'],['Qatar','قطر'],['Kuwait','الكويت'],['Turkey','تركيا (ديانت)'],['Karachi','كراتشي'],['ISNA','أمريكا الشمالية (ISNA)'],['Moonsighting','لجنة رؤية الهلال (بريطانيا)'],['UOIF','فرنسا UOIF (12°/12°)'],['Singapore','سنغافورة'],['Tehran','طهران']];
 const DAYN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const CHEERS=['ما شاء الله! أحسنت','بارك الله فيك يا بطل','أنت نجم حقيقي','رائع! استمر هكذا','الله يتقبّل منك'];
 const HADITH={
@@ -256,7 +255,7 @@ const HADITH={
 /* ============ الحالة والتخزين ============ */
 const KEY='salati.v1';
 const DEF_WISHES=['🚲 دراجة','⚽ كرة','🧸 لعبة','📚 قصص','🎨 أدوات رسم','🏞️ نزهة عائلية','🧩 لغز تركيب','🍕 عشاء في مطعم','⌚ ساعة'];
-const DEF_SETTINGS={city:0,lat:36.7538,lng:3.0588,daily:7,weekGift:35,weekBig:49,weekStart:6,requireTime:true,sound:true,
+const DEF_SETTINGS={place:'الجزائر العاصمة',locMode:'city',lat:36.7538,lng:3.0588,method:'MWL',madhab:'shafi',adj:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0},daily:7,weekGift:35,weekBig:49,weekStart:6,requireTime:true,sound:true,
   boy:{home:1,fajrHome:3,jamaa:2,fajrJamaa:4,mosque:3,fajrMosque:5,jumua:5},
   girl:{home:2,fajrHome:3,jamaa:3,fajrJamaa:4,mosque:3,fajrMosque:5,jumua:6,mosqueMode:'friday'},
   khutba:{on:true,topic:3,summary:7},
@@ -275,6 +274,10 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){
   if(o.boy&&o.boy.jamaa==null&&st.boy.mosque===2)st.boy.mosque=3;
   st.timing=Object.assign({},DEF_SETTINGS.timing,o.timing||{});st.timing.iqama=Object.assign({},DEF_SETTINGS.timing.iqama,(o.timing||{}).iqama||{});
   st.ai=Object.assign({},DEF_SETTINGS.ai,o.ai||{});
+  // v1.3: المدينة باسمها بدل رقمها في القائمة القديمة
+  const OLD=['الجزائر العاصمة','وهران','قسنطينة','عنابة','البليدة','سطيف','باتنة','تلمسان','بجاية','تيزي وزو','الشلف','المدية','مستغانم','الجلفة','سكيكدة','بسكرة','ورقلة','غرداية','بشار','تمنراست','مكة المكرمة','المدينة المنورة'];
+  if(!o.place&&o.city!=null){st.place=OLD[o.city]||'';st.locMode='city'}delete st.city;
+  st.adj=Object.assign({},DEF_SETTINGS.adj,o.adj||{});
   ['home','fajrHome','mosque','fajrMosque'].forEach(k=>delete st[k]);
   s.settings=st; if(!Array.isArray(s.wishes))s.wishes=DEF_WISHES.slice();
   return s}}catch(e){}return null}
@@ -287,10 +290,16 @@ const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const fromKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmtT=d=>pad2(d.getHours())+':'+pad2(d.getMinutes());
+function calcParams(){const st=S.settings,C=adhan.CalculationMethod;let p;
+  const map={MWL:'MuslimWorldLeague',Egyptian:'Egyptian',UmmAlQura:'UmmAlQura',Dubai:'Dubai',Qatar:'Qatar',Kuwait:'Kuwait',Turkey:'Turkey',Karachi:'Karachi',ISNA:'NorthAmerica',Moonsighting:'MoonsightingCommittee',Singapore:'Singapore',Tehran:'Tehran'};
+  if(map[st.method]&&C[map[st.method]])p=C[map[st.method]]();
+  else{p=C.Other();const a={Morocco:[19,17],Tunisia:[18,18],UOIF:[12,12]}[st.method]||[18,17];p.fajrAngle=a[0];p.ishaAngle=a[1]}
+  p.madhab=st.madhab==='hanafi'?adhan.Madhab.Hanafi:adhan.Madhab.Shafi;
+  const ad=st.adj||{};['fajr','dhuhr','asr','maghrib','isha'].forEach(k=>p.adjustments[k]=(p.adjustments[k]||0)+(ad[k]||0));
+  return p}
 function times(date){
   try{
-    const p=adhan.CalculationMethod.MuslimWorldLeague(); // الفجر 18° والعشاء 17° (المعتمد في الجزائر)
-    p.madhab=adhan.Madhab.Shafi;
+    const p=calcParams();
     const t=new adhan.PrayerTimes(new adhan.Coordinates(S.settings.lat,S.settings.lng),date,p);
     return {fajr:t.fajr,dhuhr:t.dhuhr,asr:t.asr,maghrib:t.maghrib,isha:t.isha};
   }catch(e){return null}
@@ -455,27 +464,29 @@ function viewWelcome(){
     ${heroSVG()}
     <div class="blocks"><div class="blk"><div class="bh">⭐</div><div class="bb"><b>نجمة</b>لكل صلاة</div></div><div class="blk"><div class="bh">🕌</div><div class="bb"><b>ضعف النجوم</b>في المسجد</div></div><div class="blk"><div class="bh">🎁</div><div class="bb"><b>جوائز</b>يومية وأسبوعية</div></div></div>
     <button class="bt" id="start">ابدأ الإعداد (للوالدين)</button>
+    <label class="bt light" style="cursor:pointer">⬇️ لديّ نسخة احتياطية<input type="file" id="bkimp0" accept=".json,application/json,text/plain,*/*" style="display:none"></label>
   </div>`;
   return `<h2 class="h" style="color:var(--brown-d);margin:6px 0">إعداد سريع للوالدين</h2>
    <div class="card"><h4>1. رمز الوالدين السرّي</h4><div style="color:var(--muted);font-size:14px">4 أرقام لحماية الإعدادات وتسليم الجوائز.</div>
     <div class="fld"><input id="w_pin" inputmode="numeric" maxlength="4" placeholder="مثال: 1234" value="${esc(draft.pin)}"></div></div>
    <div class="card"><h4>2. الطفل الأوّل</h4>${kidFields(draft.kid)}</div>
-   <div class="card"><h4>3. المدينة (لأوقات الصلاة)</h4>${cityField(draft.city)}</div>
+   <div class="card"><h4>3. المدينة (لأوقات الصلاة)</h4>${cityField()}</div>
    <button class="bt" id="w_go">حفظ والبدء</button>`;
 }
 function bindWelcome(){
-  if(!draft){$('#start').onclick=()=>{draft={pin:'',city:0,kid:newKid()};render()};return}
+  if(!draft){const bi=$('#bkimp0');if(bi)bi.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importBackup(String(r.result));r.readAsText(f)};
+    $('#start').onclick=()=>{draft={pin:'',kid:newKid()};locDraft=null;render()};return}
   bindKidFields(draft.kid);
   $('#w_pin').oninput=e=>draft.pin=e.target.value;
-  $('#f_city').onchange=e=>draft.city=+e.target.value;
+  window._onMethod=m=>{draft.method=m};bindCity(window._onMethod);
   $('#w_go').onclick=()=>{
     readKidFields(draft.kid);
     const pin=$('#w_pin').value.trim();
     if(!/^\d{4}$/.test(pin))return toast('الرمز يجب أن يكون 4 أرقام');
     if(!draft.kid.name)return toast('اكتب اسم الطفل');
-    const ci=+$('#f_city').value;
-    S={v:1,pin,settings:Object.assign(JSON.parse(JSON.stringify(DEF_SETTINGS)),{city:ci,lat:CITIES[ci][1],lng:CITIES[ci][2]}),kids:[draft.kid],current:draft.kid.id,wishes:DEF_WISHES.slice()};
-    save();draft=null;route='today';render();
+    const L=locDraft||{};
+    S={v:1,pin,settings:Object.assign(JSON.parse(JSON.stringify(DEF_SETTINGS)),{place:L.place,lat:L.lat,lng:L.lng,locMode:L.locMode,method:draft.method||'MWL'}),kids:[draft.kid],current:draft.kid.id,wishes:DEF_WISHES.slice()};
+    save();draft=null;locDraft=null;route='today';render();
   };
 }
 function newKid(){return {id:'k'+Date.now().toString(36),name:'',gender:'boy',av:1,mosque:undefined,daily:'قطعة حلوى أو وقت لعب إضافي',weekly:'نزهة إلى الحديقة',wish:'',log:{},claims:{}}}
@@ -506,7 +517,34 @@ function readExtra(k){
     if(!isNaN(e)&&e>0)k.adhkar.every=e;if(!isNaN(st)&&st>=0)k.adhkar.stars=st}
 }
 function readKidFields(k){readExtra(k);k.name=$('#f_name').value.trim();k.daily=$('#f_daily').value.trim();k.weekly=$('#f_weekly').value.trim()}
-function cityField(ci){return `<div class="fld"><select id="f_city">${CITIES.map((c,i)=>`<option value="${i}" ${i===ci?'selected':''}>${c[0]}</option>`).join('')}</select><div class="hint">الحساب: رابطة العالم الإسلامي (الفجر 18°، العشاء 17°) — يعمل دون إنترنت.</div></div>`}
+function cityField(){
+  const st=S?S.settings:(draft&&draft.loc)||DEF_SETTINGS,L=locDraft=locDraft||{place:st.place,lat:st.lat,lng:st.lng,locMode:st.locMode||'city'};
+  const idx=CITIES.findIndex(c=>c[0]===L.place);
+  const sel=L.locMode==='gps'?'gps':L.locMode==='manual'?'manual':String(idx);
+  const og=(g,lab)=>`<optgroup label="${lab}">${CITIES.map((c,i)=>c[4]===g?`<option value="${i}" ${String(i)===sel?'selected':''}>${c[0]}</option>`:'').join('')}</optgroup>`;
+  return `<div class="fld"><select id="f_city"><option value="gps" ${sel==='gps'?'selected':''}>📍 موقعي الحالي (GPS)</option><option value="manual" ${sel==='manual'?'selected':''}>✏️ إحداثيات يدوية</option>${og('dz','🇩🇿 ولايات الجزائر')}${og('w','🌍 مدن أخرى')}</select>
+   <div id="f_loc" class="hint" style="margin-top:6px">${locInfo(L)}</div>
+   ${L.locMode==='manual'?`<div class="num2" style="margin-top:6px"><div class="fld"><label>خط العرض</label><input id="f_lat" inputmode="decimal" value="${L.lat}"></div><div class="fld"><label>خط الطول</label><input id="f_lng" inputmode="decimal" value="${L.lng}"></div></div>`:''}
+   ${L.locMode==='gps'?'<button class="bt small light" id="f_gps" style="margin-top:6px">📍 تحديث موقعي</button>':''}</div>`}
+let locDraft=null;
+function locInfo(L){return `${L.locMode==='gps'?'📍 ':''}${esc(L.place||'')} · ${(+L.lat).toFixed(3)}°، ${(+L.lng).toFixed(3)}° — يعمل دون إنترنت`}
+function locate(cb){
+  if(window.Android&&Android.locate){window.onLocate=r=>{window.onLocate=null;cb(r)};Android.locate();return}
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>cb({ok:true,lat:p.coords.latitude,lng:p.coords.longitude}),e=>cb({ok:false,error:e.message}),{timeout:15000,maximumAge:3600000});
+  else cb({ok:false,error:'GPS غير متاح'});
+}
+function bindCity(onMethod){
+  const L=locDraft,sel=$('#f_city');if(!sel)return;
+  const doGps=()=>{$('#f_loc').textContent='⏳ جارٍ تحديد موقعك…';locate(r=>{if(r&&r.ok){L.lat=+r.lat.toFixed(4);L.lng=+r.lng.toFixed(4);L.place='موقعي';L.locMode='gps';const el=$('#f_loc');if(el)el.textContent=locInfo(L);toast('✓ تمّ تحديد موقعك')}else{const el=$('#f_loc');if(el)el.textContent='تعذّر تحديد الموقع ('+((r&&r.error)||'')+'). فعّلوا الموقع في الهاتف أو اختاروا مدينة.'}})};
+  sel.onchange=()=>{const v=sel.value;
+    if(v==='gps'){L.locMode='gps';rerenderKeep();doGps();return}
+    if(v==='manual'){L.locMode='manual';L.place='إحداثيات يدوية';rerenderKeep();return}
+    const c=CITIES[+v];const was=L.locMode;Object.assign(L,{place:c[0],lat:c[1],lng:c[2],locMode:'city'});if(was!=='city')rerenderKeep();else $('#f_loc').textContent=locInfo(L);if(onMethod)onMethod(c[3]);};
+  const g=$('#f_gps');if(g)g.onclick=doGps;
+  ['f_lat','f_lng'].forEach(id=>{const e=$('#'+id);if(e)e.oninput=()=>{const v=parseFloat(e.value.replace(',','.'));if(!isNaN(v)){L[id==='f_lat'?'lat':'lng']=v;$('#f_loc').textContent=locInfo(L)}}});
+}
+// إعادة رسم مقطع الموقع فقط دون فقدان ما كُتب في باقي الحقول
+function rerenderKeep(){const box=$('#f_city').closest('.fld');const tmp=document.createElement('div');tmp.innerHTML=cityField();box.replaceWith(tmp.firstElementChild);bindCity(window._onMethod)}
 const kidAv=k=>k.photo?`<img class="ph-img" src="${k.photo}" alt="">`:avatarSVG(AVATARS[k.gender||'boy'][k.av||0]||AVATARS.boy[0]);
 
 /* ============ شاشة اليوم ============ */
@@ -742,6 +780,28 @@ bind.rewards=function(){
   document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>askPin(()=>{const k=kid();k.claims=k.claims||{};k.claims[b.dataset.claim]=Date.now();save();render();toast('تمّ تسليم الجائزة 🎉')}));
 };
 
+/* ============ النسخ الاحتياطي ============ */
+function exportBackup(){
+  const d=JSON.parse(JSON.stringify(S));delete d.locked;if(d.settings&&d.settings.ai)d.settings.ai.key='';
+  const txt=JSON.stringify({app:'salati',version:'1.3',date:new Date().toISOString(),data:d});
+  const name='Salati-sauvegarde-'+dkey(new Date())+'.json';
+  const done=ok=>{if(ok){S.lastBackup=Date.now();save();render();toast('✓ حُفظت النسخة الاحتياطية')}else toast('لم تُحفظ النسخة')};
+  if(window.Android&&Android.saveFile){window.onSaved=ok=>{window.onSaved=null;done(ok)};Android.saveFile(name,txt);return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();done(true)}catch(e){done(false)}
+}
+function importBackup(txt){
+  let j;try{j=JSON.parse(txt)}catch(e){}
+  if(!j||j.app!=='salati'||!j.data||!Array.isArray(j.data.kids))return toast('هذا الملف ليس نسخة احتياطية لتطبيق صلاتي');
+  const d=new Date(j.date);
+  ov(`<h2>استرجاع النسخة؟</h2><div class="sub">نسخة ${isNaN(d)?'':greg(d)} · ${j.data.kids.length} ${j.data.kids.length===1?'طفل':'أطفال'}: ${j.data.kids.map(k=>esc(k.name)).join('، ')}</div>
+   <div class="card" style="font-size:14px;color:#b23a2a">ستُستبدل كل البيانات الحالية في هذا الهاتف بهذه النسخة.</div>
+   <button class="bt" id="rs1">نعم، استرجع</button><button class="bt light" id="rs0">إلغاء</button>`);
+  $('#rs0').onclick=closeOv;
+  $('#rs1').onclick=()=>{const key=S&&S.settings&&S.settings.ai?S.settings.ai.key:'';
+    try{if(j.data.settings&&j.data.settings.ai&&!j.data.settings.ai.key)j.data.settings.ai.key=key;localStorage.setItem(KEY,JSON.stringify(j.data))}catch(e){return toast('تعذّر الاسترجاع')}
+    S=load();if(S.kids.length>1)S.locked=true;closeOv();hist=[];route='today';render();toast('✓ تمّ استرجاع النسخة')};
+}
+
 /* ============ رمز الوالدين ============ */
 function askPin(ok){
   let v='';
@@ -762,7 +822,7 @@ function viewParent(){
   const pend=[];S.kids.forEach(k=>{for(const key in (k.khutba||{}))if(k.khutba[key].status==='pending')pend.push({k,key})});
   return `<div class="sec" style="margin-top:4px"><h3>فضاء الوالدين</h3><button class="bt small light" id="lock">🔒 خروج</button></div>
   ${pend.length?`<div class="card kh"><h4>🎙️ خطب الجمعة في انتظار التقييم</h4>${pend.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1">${esc(x.k.name)} — ${greg(fromKey(x.key))}</span><button class="bt small" data-kr="${i}" style="margin:0">تقييم</button></div>`).join('')}</div>`:''}
-  <div class="card list"><h4>الأطفال</h4>${S.kids.map(k=>{const w=weekInfo(k,prayerDay());return `<div class="it"><span class="av">${kidAv(k)}</span><div class="t"><b>${esc(k.name)}</b> ${k.gender==='girl'?'👧':'👦'}${k.code&&k.code.length?' 🔒':''}<div style="font-size:13px;color:var(--muted)">${w.total} نجمة هذا الأسبوع · فجر ${w.fajrDays}/7 · مسجد ${w.mosque}</div></div><button class="bt small light" data-ed="${k.id}">تعديل</button></div>`}).join('')}
+  <div class="card list"><h4>الأطفال</h4>${S.kids.map(k=>{const w=weekInfo(k,prayerDay());return `<div class="it"><span class="av">${kidAv(k)}</span><div class="t"><b>${esc(k.name)}</b> ${k.gender==='girl'?'👧':'👦'}${k.code&&k.code.length?' 🔒':''}<div style="font-size:13px;color:var(--muted)">${w.total} نجمة هذا الأسبوع · فجر ${w.fajrDays}/7 · مسجد ${w.mosque}</div></div><button class="bt small light" data-adh="${k.id}" title="الأذكار">📿</button><button class="bt small light" data-ed="${k.id}">تعديل</button></div>`}).join('')}
    <button class="bt light" id="addk">+ إضافة طفل</button></div>
   <div class="card"><h4>🎁 الجوائز</h4><div style="font-size:14px;color:var(--muted);line-height:1.8">جائزة اليوم وهدية الأسبوع تُعدَّل لكل طفل من زر «تعديل».<br>قائمة الجوائز الكبرى التي يختار منها الأطفال:</div>
    <div class="list wl">${S.wishes.map((w,i)=>`<div class="it"><input data-wi="${i}" value="${esc(w)}"><button class="bt small light" data-wd="${i}" style="color:#b23a2a">✕</button></div>`).join('')}
@@ -773,6 +833,9 @@ function viewParent(){
    🎙️ الخطبة: الموضوع ${ks.on?ks.topic:'—'} · الملخّص ${ks.on?ks.summary:'—'}<br>
    🎯 يوميًا ${s.daily} · أسبوعيًا ${s.weekGift} · الكبرى ${s.weekBig} + الفجر كل يوم</div>
    <button class="bt light" id="sett">⚙️ تعديل الإعدادات</button></div>
+  <div class="card"><h4>💾 النسخ الاحتياطي</h4><div style="font-size:14px;color:var(--muted);line-height:1.8">احفظوا نسخة من النجوم والإعدادات (في Google Drive أو الهاتف) لاسترجاعها عند تغيير الهاتف أو إعادة تثبيت التطبيق.<br>${S.lastBackup?'آخر نسخة: '+greg(new Date(S.lastBackup)):'<b style="color:#b23a2a">لم تُحفظ أيّ نسخة بعد</b>'}</div>
+   <button class="bt light" id="bkexp">⬆️ حفظ نسخة احتياطية</button>
+   <label class="bt light" style="text-align:center;cursor:pointer">⬇️ استرجاع نسخة<input type="file" id="bkimp" accept=".json,application/json,text/plain,*/*" style="display:none"></label></div>
   <div class="card"><h4>📖 سجلّ الصلوات</h4><div style="font-size:14px;color:var(--muted)">مراجعة الأيام وتصحيح أيّ خطأ.</div><button class="bt light" id="histb">فتح السجل</button></div>`;
 }
 bind.parent=function(){
@@ -781,6 +844,9 @@ bind.parent=function(){
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{editKid=JSON.parse(JSON.stringify(S.kids.find(k=>k.id===b.dataset.ed)));go('p_kid')});
   $('#sett').onclick=()=>go('p_settings');
   $('#histb').onclick=()=>go('p_history');
+  document.querySelectorAll('[data-adh]').forEach(b=>b.onclick=()=>{editKid=JSON.parse(JSON.stringify(S.kids.find(k=>k.id===b.dataset.adh)));go('p_kid');setTimeout(()=>{const c=$('#adcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},60)});
+  $('#bkexp').onclick=exportBackup;
+  $('#bkimp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importBackup(String(r.result));r.readAsText(f)};
   const pend=[];S.kids.forEach(k=>{for(const key in (k.khutba||{}))if(k.khutba[key].status==='pending')pend.push({k,key})});
   document.querySelectorAll('[data-kr]').forEach(b=>b.onclick=()=>{const x=pend[+b.dataset.kr];rateKhutba(x.k,x.key,render)});
   document.querySelectorAll('[data-wi]').forEach(inp=>inp.onchange=()=>{const v=inp.value.trim();if(v){S.wishes[+inp.dataset.wi]=v;save();toast('تمّ التعديل')}});
@@ -796,7 +862,7 @@ function viewKidForm(){
    <div class="fld"><label>العمر</label><input id="f_age" type="number" min="4" max="17" value="${k.age||''}" placeholder="مثال: 7"></div>
    <div class="fld"><label>خيار «جماعة في البيت» (مع الوالدين أو الإخوة)</label>${segF('f_ja',[['1','مفعّل'],['0','غير مفعّل']],k.jamaa===false?0:1)}<div class="hint">مفيد إذا كان المسجد بعيدًا عن البيت.</div></div>
    <div class="fld"><label>خيار صلاة المسجد</label>${segF('f_m',girl?[['','حسب الإعداد العام'],['1','دائمًا'],['0','أبدًا']]:[['','مفعّل'],['0','غير مفعّل']],mv)}</div></div>
-  <div class="card"><h4>📿 برنامج أذكار ما بعد الصلاة</h4><div style="font-size:14px;color:var(--muted);line-height:1.8">يبدأ بآية الكرسي، ثم يُضاف ذكر جديد كل فترة تختارونها حتى يكتمل ${ADHKAR.length} أذكار ثابتة. كل صلاة مع أذكارها = نجوم إضافية.</div>
+  <div class="card" id="adcard"><h4>📿 برنامج أذكار ما بعد الصلاة</h4><div style="font-size:14px;color:var(--muted);line-height:1.8">يبدأ بآية الكرسي، ثم يُضاف ذكر جديد كل فترة تختارونها حتى يكتمل ${ADHKAR.length} أذكار ثابتة. كل صلاة مع أذكارها = نجوم إضافية.</div>
    <div class="fld">${segF('f_ad',[['1','مفعّل'],['0','غير مفعّل']],k.adhkar&&k.adhkar.on?1:0)}</div>
    <div class="num2">${numF('f_ade','إضافة ذكر جديد كل (أيام)',(k.adhkar&&k.adhkar.every)||ageEvery(k.age))}${numF('f_ads','نجوم إضافية لكل صلاة',(k.adhkar&&k.adhkar.stars)||1)}</div>
    <div class="hint">مقترح حسب العمر: 7–8 سنوات كل 7 أيام · 9–10 كل 5 أيام · 11+ كل 3 أيام.</div>
@@ -828,6 +894,7 @@ bind.p_kid=function(){
 function numF(id,lab,val){return `<div class="fld"><label>${lab}</label><input id="${id}" type="number" min="0" max="99" value="${val}"></div>`}
 function segF(id,opts,cur){return `<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
 function viewSettings(){
+  locDraft=null;
   const s=S.settings,b=s.boy,g=s.girl,ks=s.khutba;
   return `<div class="sec" style="margin-top:4px"><h3>الإعدادات</h3><button class="bt small light" id="bk">رجوع</button></div>
   <div class="card"><h4>👦 نجوم الأولاد</h4><div class="num2">${numF('b_home','🏠 صلاة في البيت',b.home)}${numF('b_fh','🏠 الفجر في البيت',b.fajrHome)}${numF('b_ja','👨‍👩‍👦 جماعة في البيت',b.jamaa)}${numF('b_fj','👨‍👩‍👦 الفجر جماعة',b.fajrJamaa)}${numF('b_m','🕌 صلاة في المسجد',b.mosque)}${numF('b_fm','🕌 الفجر في المسجد',b.fajrMosque)}</div>${numF('b_j','🕌 صلاة الجمعة في المسجد',b.jumua)}</div>
@@ -845,13 +912,21 @@ function viewSettings(){
    ${S.settings.ai.key?'<button class="bt small light" id="ai_del">حذف المفتاح</button>':''}</div>
   <div class="card"><h4>🎯 الأهداف</h4><div class="num2">${numF('s_d','الجائزة اليومية',s.daily)}${numF('s_wg','الهدية الأسبوعية',s.weekGift)}</div>${numF('s_wb','الجائزة الكبرى (مع الفجر كل يوم)',s.weekBig)}
    <div class="fld"><label>بداية الأسبوع</label><select id="s_ws">${[6,0,5,1].map(d=>`<option value="${d}" ${d===s.weekStart?'selected':''}>${DAYN[d]}</option>`).join('')}</select></div></div>
-  <div class="card"><h4>🕰️ أوقات الصلاة</h4>${cityField(s.city)}
+  <div class="card"><h4>🕰️ أوقات الصلاة</h4>${cityField()}
+   <div class="fld"><label>طريقة الحساب</label><select id="s_meth">${METHODS.map(([v,l])=>`<option value="${v}" ${v===s.method?'selected':''}>${l}</option>`).join('')}</select><div class="hint">تُقترح تلقائيًا عند اختيار المدينة، ويمكن تغييرها.</div></div>
+   <div class="fld"><label>وقت العصر</label>${segF('s_mz',[['shafi','الجمهور (مالكي، شافعي، حنبلي)'],['hanafi','حنفي']],s.madhab)}</div>
+   <div class="fld"><label>تعديل يدوي بالدقائق (لمطابقة تقويم مسجدكم)</label><div class="num2">${PRAYERS.map(p=>numF('a_'+p.k,p.n,(s.adj||{})[p.k]||0).replace('min="0"','min="-30"')).join('')}</div></div>
+   <div class="card" style="background:var(--paper2);margin:6px 0 0" id="s_prev">${prevTimes()}</div>
    <div class="fld"><label>فتح الصلاة بعد أذانها فقط</label>${segF('s_rt',[['1','نعم'],['0','لا']],s.requireTime?1:0)}</div>
    <div class="fld"><label>صوت الاحتفال</label>${segF('s_snd',[['1','مفعّل'],['0','صامت']],s.sound?1:0)}</div></div>
   <div class="card"><h4>🔑 رمز الوالدين</h4><div class="fld"><input id="s_pin" inputmode="numeric" maxlength="4" placeholder="رمز جديد (اتركه فارغًا للإبقاء)"></div></div>
   <button class="bt" id="sv">حفظ الإعدادات</button>`;
 }
+function prevTimes(){const t=times(prayerDay());return t?`<b>أوقات اليوم:</b> ${PRAYERS.map(p=>p.n+' '+fmtT(t[p.k])).join(' · ')}`:''}
 bind.p_settings=function(){
+  window._onMethod=m=>{$('#s_meth').value=m};
+  // cityField was rendered with a fresh draft; bind it
+  bindCity(window._onMethod);
   const ad=$('#ai_del');if(ad)ad.onclick=()=>{S.settings.ai.key='';save();render();toast('حُذف المفتاح')};
   document.querySelectorAll('#view .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
   $('#bk').onclick=back;
@@ -863,7 +938,8 @@ bind.p_settings=function(){
     PRAYERS.forEach(p=>s.timing.iqama[p.k]=n('t_'+p.k,s.timing.iqama[p.k]));s.timing.jumua=n('t_j',40);s.timing.duration=n('t_d',15);
     s.ai.mode=sv('ai_m');s.ai.model=$('#ai_md').value;const kk=$('#ai_k').value.trim();if(kk)s.ai.key=kk;
     s.daily=n('s_d',7)||1;s.weekGift=n('s_wg',35)||1;s.weekBig=n('s_wb',49)||1;s.weekStart=+$('#s_ws').value;
-    const ci=+$('#f_city').value;s.city=ci;s.lat=CITIES[ci][1];s.lng=CITIES[ci][2];
+    const L=locDraft;if(L){if(L.locMode==='manual'&&(isNaN(L.lat)||isNaN(L.lng)||Math.abs(L.lat)>90||Math.abs(L.lng)>180))return toast('إحداثيات غير صحيحة');Object.assign(s,{place:L.place,lat:+L.lat,lng:+L.lng,locMode:L.locMode})}
+    s.method=$('#s_meth').value;s.madhab=sv('s_mz');PRAYERS.forEach(p=>{const v=parseInt($('#a_'+p.k).value,10);s.adj[p.k]=isNaN(v)?0:Math.max(-30,Math.min(30,v))});locDraft=null;
     s.requireTime=sv('s_rt')==='1';s.sound=sv('s_snd')==='1';
     const p=$('#s_pin').value.trim();if(p){if(!/^\d{4}$/.test(p))return toast('الرمز 4 أرقام');S.pin=p}
     save();toast('تمّ الحفظ');back();
