@@ -5,3 +5,5 @@ A_GARDER_SECRET.txt
 build/
 .gradle/
 local.properties
+
+!app/test-signing.keystore

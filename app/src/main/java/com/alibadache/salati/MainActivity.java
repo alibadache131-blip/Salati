@@ -1,20 +1,33 @@
 package com.alibadache.salati;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.speech.RecognizerIntent;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
 /** صلاتي — غلاف WebView يعمل دون إنترنت (الواجهة في assets/www) */
 public class MainActivity extends Activity {
+    private static final int REQ_SPEECH = 41;
+    private static final int REQ_FILE = 42;
     private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,6 +41,24 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient());
+        // اختيار صورة الطفل من معرض الهاتف
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "صورة الطفل"), REQ_FILE);
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "Android");
 
         // Android 15+ : affichage bord à bord — marges = barres système
@@ -67,9 +98,48 @@ public class MainActivity extends Activity {
                 else vb.vibrate(120);
             } catch (Exception ignored) { }
         }
+
+        /** التعرّف على صوت الطفل (خطبة الجمعة) عبر خدمة التعرّف على الكلام في الهاتف */
+        @JavascriptInterface
+        public void listen(final String lang) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null ? "ar-DZ" : lang);
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, "احكِ لنا خطبة الجمعة");
+                try {
+                    startActivityForResult(i, REQ_SPEECH);
+                } catch (ActivityNotFoundException e) {
+                    sendSpeech(null);
+                }
+            });
+        }
     }
 
-    /** Retour : ferme la fenêtre ouverte ou revient à l'écran précédent ; quitte depuis « اليوم » */
+    private void sendSpeech(String text) {
+        String arg = text == null ? "null" : JSONObject.quote(text);
+        web.evaluateJavascript("try{window.onSpeech&&window.onSpeech(" + arg + ")}catch(e){}", null);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_SPEECH) {
+            String text = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) text = r.get(0);
+            }
+            sendSpeech(text);
+        } else if (requestCode == REQ_FILE && fileCallback != null) {
+            Uri[] res = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) res = new Uri[]{data.getData()};
+            fileCallback.onReceiveValue(res);
+            fileCallback = null;
+        }
+    }
+
+    /** Retour : ferme la fenêtre ouverte ou revient en arrière ; sur « اليوم », il faut appuyer 2 fois pour quitter */
     private void handleBack() {
         web.evaluateJavascript("(function(){try{return window.appBack();}catch(e){return 'exit';}})()", v -> {
             if (v != null && v.contains("exit")) finish();
@@ -79,7 +149,4 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() { handleBack(); }
-
-    @Override
-    protected void onResume() { super.onResume(); if (web != null) web.evaluateJavascript("try{render()}catch(e){}", null); }
 }

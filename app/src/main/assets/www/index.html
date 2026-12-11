@@ -196,6 +196,29 @@ input,select{font-family:inherit;font-size:17px;color:var(--ink)}
 .dl .pp span{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;background:#f1e4cf;color:var(--muted)}
 .dl .pp span.h{background:#f6d98b;color:var(--brown-d)}
 .dl .pp span.m{background:var(--mosque);color:#fff}
+
+.kh{background:linear-gradient(135deg,#2e6b55,#1f4d3c);color:#fff;border:0}
+.kh h4{color:#f6d98b}
+.kh p{margin:4px 0 0;font-size:14px;opacity:.92;line-height:1.7}
+.kh .bt{background:#f6d98b;color:#4a2812;box-shadow:0 4px 0 #c98a2a}
+textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid #e2cda9;padding:12px;font-family:inherit;font-size:17px;color:var(--ink);resize:vertical}
+.mic{width:96px;height:96px;border-radius:50%;background:var(--mosque);color:#fff;font-size:44px;display:grid;place-items:center;margin:6px auto;box-shadow:0 6px 0 #1d4637}
+.mic.on{background:#b23a2a;box-shadow:0 6px 0 #7d2419;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.codegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:290px;margin:8px auto}
+.codegrid button{font-size:38px;background:#fff;border-radius:18px;padding:10px 0;border:1.5px solid #ecdcc3;box-shadow:0 3px 0 #ecdcc3}
+.codegrid button.sel{background:var(--gold-l);border-color:var(--gold)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.who button{background:var(--card);border-radius:24px;padding:14px 8px;border:1.5px solid #ecdcc3;box-shadow:0 4px 0 #ecdcc3,var(--shadow)}
+.who .av{width:96px;height:96px;border-radius:50%;overflow:hidden;margin:0 auto 8px;border:4px solid #fff;box-shadow:var(--shadow);background:#f3e6cf}
+.who b{font-family:Amiri,serif;font-size:24px;color:var(--brown)}
+.ph-img{width:100%;height:100%;object-fit:cover;display:block}
+.splash{position:fixed;inset:0;z-index:60;background:var(--paper);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:22px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .5s}
+.splash.out{opacity:0;pointer-events:none}
+.splash h1{font-family:Amiri,serif;font-size:64px;color:var(--brown);margin:0;line-height:1}
+.splash .ay{font-family:Amiri,serif;font-size:21px;color:var(--brown-d)}
+.hero-art{width:min(340px,92vw);display:block;margin:0 auto}
+.wl .it input{flex:1;padding:9px 12px;border-radius:12px;border:1.5px solid #e2cda9;font-size:16px}
 </style>
 </head>
 <body>
@@ -220,19 +243,33 @@ const CITIES=[
  ['تيزي وزو',36.712,4.046],['الشلف',36.165,1.334],['المدية',36.264,2.754],['مستغانم',35.931,0.089],['الجلفة',34.673,3.263],
  ['سكيكدة',36.876,6.906],['بسكرة',34.85,5.728],['ورقلة',31.95,5.325],['غرداية',32.49,3.673],['بشار',31.617,-2.215],
  ['تمنراست',22.785,5.522],['مكة المكرمة',21.4225,39.8262],['المدينة المنورة',24.4672,39.6111]];
-const WISHES=['🚲 دراجة','⚽ كرة','🧸 لعبة','📚 قصص','🎨 أدوات رسم','🏞️ نزهة عائلية','🧩 لغز تركيب','🎮 لعبة إلكترونية','🍕 عشاء في مطعم','⌚ ساعة'];
 const DAYN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const CHEERS=['ما شاء الله! أحسنت','بارك الله فيك يا بطل','أنت نجم حقيقي','رائع! استمر هكذا','الله يتقبّل منك'];
 const HADITH={
   any:['سُئل النبي ﷺ: أيُّ العمل أحبُّ إلى الله؟ قال: «الصلاةُ على وقتِها»','متفق عليه'],
   fajr:['«مَن صلّى الصبحَ فهو في ذِمّةِ الله»','رواه مسلم'],
-  mosque:['«صلاةُ الجماعةِ أفضلُ من صلاةِ الفَذِّ بسبعٍ وعشرين درجة»','متفق عليه']};
+  mosque:['«صلاةُ الجماعةِ أفضلُ من صلاةِ الفَذِّ بسبعٍ وعشرين درجة»','متفق عليه'],
+  jumua:['«خيرُ يومٍ طلعت عليه الشمسُ يومُ الجمعة»','رواه مسلم'],
+  khutba:['«إذا قلتَ لصاحبِك يومَ الجمعةِ: أنصِتْ، والإمامُ يخطبُ، فقد لَغَوْتَ»','متفق عليه']};
 
 /* ============ الحالة والتخزين ============ */
 const KEY='salati.v1';
-const DEF_SETTINGS={city:0,lat:36.7538,lng:3.0588,home:1,fajrHome:3,mosque:2,fajrMosque:5,daily:7,weekGift:35,weekBig:49,weekStart:6,requireTime:true,sound:true};
+const DEF_WISHES=['🚲 دراجة','⚽ كرة','🧸 لعبة','📚 قصص','🎨 أدوات رسم','🏞️ نزهة عائلية','🧩 لغز تركيب','🍕 عشاء في مطعم','⌚ ساعة'];
+const DEF_SETTINGS={city:0,lat:36.7538,lng:3.0588,daily:7,weekGift:35,weekBig:49,weekStart:6,requireTime:true,sound:true,
+  boy:{home:1,fajrHome:3,mosque:2,fajrMosque:5,jumua:5},
+  girl:{home:2,fajrHome:3,mosque:3,fajrMosque:5,jumua:6,mosqueMode:'friday'},
+  khutba:{on:true,topic:3,summary:7}};
 let S=load();
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){s.settings=Object.assign({},DEF_SETTINGS,s.settings);return s}}catch(e){}return null}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){
+  const o=s.settings||{};
+  const st=Object.assign({},DEF_SETTINGS,o);
+  // ترحيل إعدادات الإصدار 1.0 (قيم واحدة للجميع) إلى إعدادات الأولاد
+  st.boy=Object.assign({},DEF_SETTINGS.boy,o.boy||(o.home!=null?{home:o.home,fajrHome:o.fajrHome,mosque:o.mosque,fajrMosque:o.fajrMosque}:{}));
+  st.girl=Object.assign({},DEF_SETTINGS.girl,o.girl||{});
+  st.khutba=Object.assign({},DEF_SETTINGS.khutba,o.khutba||{});
+  ['home','fajrHome','mosque','fajrMosque'].forEach(k=>delete st[k]);
+  s.settings=st; if(!Array.isArray(s.wishes))s.wishes=DEF_WISHES.slice();
+  return s}}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('تعذّر الحفظ')}}
 function kid(){return S.kids.find(k=>k.id===S.current)||S.kids[0]}
 
@@ -261,16 +298,29 @@ function hijri(d){try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqur
 function greg(d){try{return new Intl.DateTimeFormat('ar-DZ',{weekday:'long',day:'numeric',month:'long'}).format(d)}catch(e){return dkey(d)}}
 
 /* ============ حساب النجوم ============ */
-function starsFor(pk,place){const s=S.settings;if(pk==='fajr')return place==='mosque'?s.fajrMosque:s.fajrHome;return place==='mosque'?s.mosque:s.home}
+const isFri=d=>(d||prayerDay()).getDay()===5;
+function rules(k){return S.settings[(k&&k.gender)==='girl'?'girl':'boy']}
+function starsFor(pk,place,k,d){const g=rules(k||kid());
+  if(pk==='fajr')return place==='mosque'?g.fajrMosque:g.fajrHome;
+  if(pk==='dhuhr'&&isFri(d)&&place==='mosque')return g.jumua;
+  return place==='mosque'?g.mosque:g.home}
+const pName=(pk,d)=>pk==='dhuhr'&&isFri(d)?'الجمعة':PRAYERS.find(x=>x.k===pk).n;
 function dayLog(k,key){return (k.log&&k.log[key])||{}}
-function dayStars(k,key){const l=dayLog(k,key);let n=0;for(const p in l)n+=l[p].s||0;return n}
+function dayStars(k,key){const l=dayLog(k,key);let n=0;for(const p in l)n+=l[p].s||0;const kh=k.khutba&&k.khutba[key];if(kh&&kh.status==='ok')n+=kh.s||0;return n}
 function weekInfo(k,anyDay){
   const st=weekStartOf(anyDay);let total=0,fajrDays=0,mosque=0;const days=[];
   for(let i=0;i<7;i++){const d=addDays(st,i),key=dkey(d),l=dayLog(k,key),n=dayStars(k,key);
     total+=n;if(l.fajr)fajrDays++;for(const p in l)if(l[p].p==='mosque')mosque++;days.push({d,key,n,l})}
   return {st,key:dkey(st),total,fajrDays,mosque,days};
 }
-const canMosque=k=>k.mosque!==false&&k.gender==='boy'||k.mosque===true;
+/* خيار المسجد: الأولاد دائمًا (إلا إذا أوقفه الوالدان)، البنات حسب الإعداد: الجمعة فقط / دائمًا / أبدًا */
+function canMosque(k,pk,d){
+  if(k.gender!=='girl')return k.mosque!==false;
+  if(k.mosque===true)return true; if(k.mosque===false)return false;
+  const m=S.settings.girl.mosqueMode;
+  if(m==='always')return true; if(m==='never')return false;
+  return pk?(pk==='dhuhr'&&isFri(d)):isFri(d);
+}
 
 /* ============ أيقونات ورسومات ============ */
 function avatarSVG(a){
@@ -310,7 +360,12 @@ const $=s=>document.querySelector(s);
 let route='today',hist=[];
 function go(r,push){if(push!==false&&r!==route)hist.push(route);route=r;render();$('#view').scrollTop=0}
 function back(){if(document.querySelector('.ov,.cel')){closeOv();return}if(hist.length){route=hist.pop();render()}else{route='today';render()}}
-window.appBack=function(){if(document.querySelector('.ov,.cel')||hist.length||route!=='today'){back();return 'ok'}return 'exit'};
+let lastBack=0;
+window.appBack=function(){
+  const sp=document.querySelector('.splash');if(sp){sp.remove();return 'ok'}
+  if(document.querySelector('.ov,.cel')||hist.length||(route!=='today'&&route!=='who')){back();return 'ok'}
+  const now=Date.now();if(now-lastBack<2000)return 'exit';
+  lastBack=now;toast('اضغط مرة أخرى للخروج');return 'ok'};
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 function closeOv(){document.querySelectorAll('.ov,.cel').forEach(e=>e.remove())}
 function ov(html,cls){closeOv();const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${cls||''}">${html}</div>`;o.addEventListener('click',e=>{if(e.target===o)closeOv()});document.body.appendChild(o);return o}
@@ -322,9 +377,10 @@ function render(){
   const v=$('#view');
   const rk=(S?'1':'0')+route+(draft?'d':'');const chg=rk!==lastR;lastR=rk;
   if(!S){$('#tabs').classList.add('hide');v.innerHTML=viewWelcome();bindWelcome();if(chg)v.scrollTop=0;return}
-  $('#tabs').classList.remove('hide');
+  if(S.locked&&S.kids.length>1)route='who';
+  $('#tabs').classList.toggle('hide',route==='who');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===route||(route.startsWith('p_')&&b.dataset.r==='parent')));
-  const f={today:viewToday,week:viewWeek,rewards:viewRewards,parent:viewParent,p_kid:viewKidForm,p_settings:viewSettings,p_history:viewHistory}[route]||viewToday;
+  const f={who:viewWho,today:viewToday,week:viewWeek,rewards:viewRewards,parent:viewParent,p_kid:viewKidForm,p_settings:viewSettings,p_history:viewHistory}[route]||viewToday;
   v.innerHTML=f();bind[route]&&bind[route]();
   if(chg)v.scrollTop=0;
 }
@@ -337,7 +393,7 @@ function viewWelcome(){
     <h1>امنح طفلك<br><span>أجمل بداية</span></h1>
     <div class="rule-line"></div>
     <p>تطبيق «صلاتي» يُعوِّد الصغار على الصلاة من سنّ السابعة: كلّ صلاة نجمة، والفجر ثلاث نجوم، وصلاة المسجد نجوم أكثر… ثم جوائز يومية وأسبوعية تتفقون عليها معًا.</p>
-    <div style="width:180px;margin:10px auto;border-radius:50%;overflow:hidden;border:6px solid #fff;box-shadow:var(--shadow)">${avatarSVG(AVATARS.boy[1])}</div>
+    ${heroSVG()}
     <div class="blocks"><div class="blk"><div class="bh">⭐</div><div class="bb"><b>نجمة</b>لكل صلاة</div></div><div class="blk"><div class="bh">🕌</div><div class="bb"><b>ضعف النجوم</b>في المسجد</div></div><div class="blk"><div class="bh">🎁</div><div class="bb"><b>جوائز</b>يومية وأسبوعية</div></div></div>
     <button class="bt" id="start">ابدأ الإعداد (للوالدين)</button>
   </div>`;
@@ -359,7 +415,7 @@ function bindWelcome(){
     if(!/^\d{4}$/.test(pin))return toast('الرمز يجب أن يكون 4 أرقام');
     if(!draft.kid.name)return toast('اكتب اسم الطفل');
     const ci=+$('#f_city').value;
-    S={v:1,pin,settings:Object.assign({},DEF_SETTINGS,{city:ci,lat:CITIES[ci][1],lng:CITIES[ci][2]}),kids:[draft.kid],current:draft.kid.id};
+    S={v:1,pin,settings:Object.assign(JSON.parse(JSON.stringify(DEF_SETTINGS)),{city:ci,lat:CITIES[ci][1],lng:CITIES[ci][2]}),kids:[draft.kid],current:draft.kid.id,wishes:DEF_WISHES.slice()};
     save();draft=null;route='today';render();
   };
 }
@@ -369,24 +425,50 @@ function kidFields(k){
   return `<div class="fld"><label>الاسم</label><input id="f_name" value="${esc(k.name)}" placeholder="اسم الطفل"></div>
    <div class="fld"><label>ولد أم بنت؟</label><div class="seg" id="f_g"><button data-v="boy" class="${g==='boy'?'on':''}">👦 ولد</button><button data-v="girl" class="${g==='girl'?'on':''}">👧 بنت</button></div>
    <div class="hint">للأولاد: يظهر خيار «صلّيت في المسجد» بنجوم أكثر.</div></div>
-   <div class="fld"><label>الصورة</label><div class="avs" id="f_av">${AVATARS[g].map((a,i)=>`<button data-i="${i}" class="${(k.av||0)===i?'on':''}">${avatarSVG(a)}</button>`).join('')}</div></div>
+   <div class="fld"><label>الصورة</label><div class="avs" id="f_av">${AVATARS[g].map((a,i)=>`<button data-i="${i}" class="${!k.photo&&(k.av||0)===i?'on':''}">${avatarSVG(a)}</button>`).join('')}${k.photo?`<button class="on" id="f_ph0"><img class="ph-img" src="${k.photo}"></button>`:''}</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><label class="bt small light" style="cursor:pointer">📷 صورة من الهاتف<input type="file" accept="image/*" id="f_photo" style="display:none"></label>${k.photo?'<button class="bt small light" id="f_phx">إزالة الصورة</button>':''}</div></div>
    <div class="fld"><label>الجائزة اليومية الرمزية (عند جمع ${S?S.settings.daily:7} نجوم)</label><input id="f_daily" value="${esc(k.daily)}"></div>
    <div class="fld"><label>الهدية الأسبوعية (عند ${S?S.settings.weekGift:35} نجمة)</label><input id="f_weekly" value="${esc(k.weekly)}"></div>`;
 }
 function bindKidFields(k){
-  $('#f_g').querySelectorAll('button').forEach(b=>b.onclick=()=>{readKidFields(k);k.gender=b.dataset.v;k.av=0;render()});
-  $('#f_av').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#f_av').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');k.av=+b.dataset.i});
+  $('#f_g').querySelectorAll('button').forEach(b=>b.onclick=()=>{readKidFields(k);k.gender=b.dataset.v;k.av=0;k.mosque=undefined;render()});
+  $('#f_av').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{$('#f_av').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');k.av=+b.dataset.i;if(k.photo){readKidFields(k);k.photo='';render()}});
+  const px=$('#f_phx');if(px)px.onclick=()=>{readKidFields(k);k.photo='';render()};
+  $('#f_photo').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=220;c.width=c.height=z;const m=Math.min(im.width,im.height);
+      c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);readKidFields(k);k.photo=c.toDataURL('image/jpeg',.82);render()};im.src=r.result};r.readAsDataURL(f)};
 }
 function readKidFields(k){k.name=$('#f_name').value.trim();k.daily=$('#f_daily').value.trim();k.weekly=$('#f_weekly').value.trim()}
 function cityField(ci){return `<div class="fld"><select id="f_city">${CITIES.map((c,i)=>`<option value="${i}" ${i===ci?'selected':''}>${c[0]}</option>`).join('')}</select><div class="hint">الحساب: رابطة العالم الإسلامي (الفجر 18°، العشاء 17°) — يعمل دون إنترنت.</div></div>`}
-const kidAv=k=>avatarSVG(AVATARS[k.gender||'boy'][k.av||0]||AVATARS.boy[0]);
+const kidAv=k=>k.photo?`<img class="ph-img" src="${k.photo}" alt="">`:avatarSVG(AVATARS[k.gender||'boy'][k.av||0]||AVATARS.boy[0]);
 
 /* ============ شاشة اليوم ============ */
 function kidSwitcher(){
   if(S.kids.length<2)return '';
   return `<div class="kids-sw">${S.kids.map(k=>`<button data-k="${k.id}" class="${k.id===kid().id?'on':''}"><span class="mini">${kidAv(k)}</span>${esc(k.name)}</button>`).join('')}</div>`;
 }
-function bindSwitcher(){document.querySelectorAll('.kids-sw button').forEach(b=>b.onclick=()=>{S.current=b.dataset.k;save();render()})}
+function bindSwitcher(){document.querySelectorAll('.kids-sw button').forEach(b=>b.onclick=()=>{if(b.dataset.k===S.current)return;enterKid(b.dataset.k)})}
+const CODE_ICONS=['🌙','⭐','🕌','🌳','🐪','🍎','⚽','🚲','🌸'];
+function enterKid(id){const k=S.kids.find(x=>x.id===id);const ok=()=>{S.current=id;S.locked=false;save();closeOv();hist=[];route='today';render()};
+  if(k.code&&k.code.length)askCode(k,ok);else ok()}
+function askCode(k,ok){
+  let v=[];
+  const o=ov(`<div style="width:84px;height:84px;border-radius:50%;overflow:hidden;margin:0 auto 6px;border:4px solid #fff;box-shadow:var(--shadow)">${kidAv(k)}</div>
+   <h2>رمزك السرّي يا ${esc(k.name)}</h2><div class="sub">اضغط على صورك الثلاث بالترتيب</div>
+   <div class="pin">${'<i></i>'.repeat(k.code.length)}</div><div class="err" id="ce"></div>
+   <div class="codegrid">${CODE_ICONS.map((c,i)=>`<button data-i="${i}">${c}</button>`).join('')}</div>
+   <button class="bt light" id="cp">نسيت رمزي (الوالدان)</button>`);
+  const dots=o.querySelectorAll('.pin i');
+  o.querySelectorAll('.codegrid button').forEach(b=>b.onclick=()=>{
+    v.push(+b.dataset.i);dots.forEach((d,i)=>d.classList.toggle('f',i<v.length));
+    if(v.length===k.code.length){if(v.join()===k.code.join())ok();else{$('#ce').textContent='ليس هذا رمزك، حاول مرة أخرى';v=[];setTimeout(()=>dots.forEach(d=>d.classList.remove('f')),250)}}});
+  $('#cp').onclick=()=>askPin(ok);
+}
+function viewWho(){
+  return `<div class="hero" style="padding-top:20px"><div class="ay">من سيُسجّل صلاته الآن؟</div>
+   <div class="who">${S.kids.map(k=>`<button data-k="${k.id}"><div class="av">${kidAv(k)}</div><b>${esc(k.name)}</b><div style="font-size:13px;color:var(--muted)">${k.code&&k.code.length?'🔒 برمز سرّي':''}</div></button>`).join('')}</div></div>`;
+}
+bind.who=function(){document.querySelectorAll('.who button').forEach(b=>b.onclick=()=>enterKid(b.dataset.k))};
 function viewToday(){
   const k=kid(),now=new Date(),pd=prayerDay(now),key=dkey(pd),t=times(pd),l=dayLog(k,key),n=dayStars(k,key),s=S.settings;
   const goal=s.daily,left=Math.max(0,goal-n);
@@ -396,8 +478,9 @@ function viewToday(){
     let right;
     if(e)right=`<span class="stars">${starStr(e.s)}</span><span class="tag ${e.p==='mosque'?'m':''}">${e.p==='mosque'?'🕌 في المسجد':'🏠 في البيت'}</span>`;
     else if(locked)right=`<span class="btn-done">🔒</span><small style="font-size:11px;color:var(--muted)">بعد الأذان</small>`;
-    else right=`<span class="btn-done">تمّ ✓</span><small style="font-size:11px;color:var(--muted)">+${starsFor(p.k,'home')}${canMosque(k)?' / 🕌 +'+starsFor(p.k,'mosque'):''}</small>`;
-    return `<button class="${cls}" data-p="${p.k}"${e||locked?' data-x="1"':''}>${prayerIcon(p.k)}<div class="nm"><b>${p.n}</b><small>${tm?fmtT(tm):''}${p.k==='fajr'?' · نجوم مضاعفة ⭐⭐⭐':''}</small></div><div class="st">${right}</div></button>`;
+    else right=`<span class="btn-done">تمّ ✓</span><small style="font-size:11px;color:var(--muted)">+${starsFor(p.k,'home',k,pd)}${canMosque(k,p.k,pd)?' / 🕌 +'+starsFor(p.k,'mosque',k,pd):''}</small>`;
+    const fri=p.k==='dhuhr'&&isFri(pd);
+    return `<button class="${cls}" data-p="${p.k}"${e||locked?' data-x="1"':''}>${prayerIcon(p.k)}<div class="nm"><b>${pName(p.k,pd)}</b><small>${tm?fmtT(tm):''}${p.k==='fajr'?' · نجوم مضاعفة ⭐⭐⭐':''}${fri?' · 🕌 يوم الجمعة: نجوم أكثر':''}</small></div><div class="st">${right}</div></button>`;
   }).join('');
   return `${kidSwitcher()}
   <div class="top"><div class="av">${kidAv(k)}</div><div class="hello"><small>السلام عليكم</small><b>${esc(k.name)}</b></div><span class="chip">⭐ ${weekInfo(k,pd).total} هذا الأسبوع</span></div>
@@ -407,10 +490,58 @@ function viewToday(){
    <div class="goal">${left>0?`باقي ${left===1?'نجمة واحدة':left===2?'نجمتان':left+' نجوم'} للجائزة: ${esc(k.daily)}`:`🎉 ربحت جائزة اليوم: ${esc(k.daily)}`}</div></div></div>
   <div class="sec"><h3>صلواتي اليوم</h3><span>${S.settings.requireTime?'تُفتح كل صلاة بعد أذانها':''}</span></div>
   ${rows}
-  <div class="rules"><div class="rule"><b>🏠 في البيت</b>نجمة لكل صلاة، والفجر ${s.fajrHome} نجوم</div>${canMosque(k)?`<div class="rule m"><b>🕌 في المسجد</b>${s.mosque} نجوم لكل صلاة، والفجر ${s.fajrMosque} نجوم</div>`:`<div class="rule"><b>🎁 الأسبوع</b>${s.weekGift} نجمة = هدية، ${s.weekBig} = جائزة كبرى</div>`}</div>`;
+  ${khutbaCard(k,pd,key)}
+  ${rulesCard(k)}`;
 }
+function khutbaCard(k,pd,key){
+  const ks=S.settings.khutba;if(!ks.on||!isFri(pd))return '';
+  const l=dayLog(k,key),kh=k.khutba&&k.khutba[key],jm=l.dhuhr&&l.dhuhr.p==='mosque';
+  if(!jm&&!kh){if(!canMosque(k,'dhuhr',pd))return '';
+    return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>بعد صلاة الجمعة في المسجد، احكِ لنا ماذا قال الإمام: الموضوع فقط = +${ks.topic} نجوم، وملخّص الخطبة = +${ks.summary} نجوم.</p></div>`}
+  if(!kh)return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>عن ماذا تكلّم الإمام اليوم؟ الموضوع فقط = <b>+${ks.topic}</b> ⭐ · ملخّص الخطبة = <b>+${ks.summary}</b> ⭐</p><button class="bt" id="khb">🎙️ احكِ لنا الخطبة</button></div>`;
+  if(kh.status==='pending')return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>«${esc(kh.text.slice(0,140))}${kh.text.length>140?'…':''}»</p><p>⏳ في انتظار تقييم الوالدين</p><button class="bt" id="khr">تقييم (الوالدان)</button></div>`;
+  if(kh.status==='ok')return `<div class="card kh"><h4>🎙️ خطبة الجمعة ✓</h4><p>${kh.level==='summary'?'📝 ملخّص ممتاز':'📌 ذكرتَ الموضوع'} · +${kh.s} ⭐</p></div>`;
+  return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>لم يُقبل الملخّص. حاول الجمعة القادمة 🤍</p></div>`;
+}
+function khGuess(t){const w=(t||'').trim().split(/\s+/).filter(Boolean).length;return w>=20?'summary':'topic'}
+function listen(cb){
+  if(window.Android&&Android.listen){window.onSpeech=t=>{window.onSpeech=null;cb(t)};try{Android.listen('ar-DZ');return true}catch(e){}}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){try{const r=new SR();r.lang='ar-DZ';r.onresult=e=>cb(e.results[0][0].transcript);r.onerror=()=>cb(null);r.start();return true}catch(e){}}
+  toast('الميكروفون غير متاح هنا — اكتب الملخّص');return false;
+}
+function askKhutba(){
+  const k=kid(),ks=S.settings.khutba,girl=k.gender==='girl';
+  ov(`<h2>🎙️ خطبة الجمعة</h2><div class="sub">${girl?'احكي':'احكِ'} لنا عن ماذا تكلّم الإمام<br>الموضوع فقط: +${ks.topic} ⭐ · ملخّص الخطبة: +${ks.summary} ⭐</div>
+   <button class="mic" id="mic">🎤</button><div class="sub" id="mst">اضغط على الميكروفون وتكلّم</div>
+   <textarea id="ktx" placeholder="أو اكتب هنا ما قاله الإمام…"></textarea>
+   <button class="bt green" id="ksend">أرسل إلى الوالدين</button><button class="bt light" id="kcx">لاحقًا</button>`);
+  $('#mic').onclick=()=>{const m=$('#mic');m.classList.add('on');$('#mst').textContent='أستمع إليك…';
+    if(!listen(t=>{m.classList.remove('on');$('#mst').textContent=t?'✓ يمكنك التسجيل مرة أخرى لإضافة المزيد':'لم أسمع جيدًا، حاول مرة أخرى';if(t){const a=$('#ktx');a.value=(a.value?a.value+' ':'')+t}})){m.classList.remove('on');$('#mst').textContent='اكتب ما قاله الإمام'}};
+  $('#kcx').onclick=closeOv;
+  $('#ksend').onclick=()=>{const t=$('#ktx').value.trim();if(t.length<3)return toast('احكِ لنا شيئًا عن الخطبة');
+    const key=dkey(prayerDay());k.khutba=k.khutba||{};k.khutba[key]={text:t,status:'pending',guess:khGuess(t),t:Date.now()};save();closeOv();render();toast('أُرسلت إلى الوالدين ✓')};
+}
+function rateKhutba(k,key,done){
+  const kh=k.khutba[key],ks=S.settings.khutba;
+  ov(`<h2>تقييم الخطبة — ${esc(k.name)}</h2><div class="card" style="font-size:16px;line-height:1.9">${esc(kh.text)}</div>
+   <div class="sub">تقدير تلقائي (حسب الطول): ${kh.guess==='summary'?'📝 ملخّص':'📌 موضوع فقط'}</div>
+   <button class="bt" data-l="topic">📌 ذكر الموضوع فقط (+${ks.topic})</button>
+   <button class="bt green" data-l="summary">📝 ملخّص جيد (+${ks.summary})</button>
+   <button class="bt light" data-l="no">✕ غير مقبول</button>`);
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=b.dataset.l;
+    if(l==='no'){kh.status='no';kh.s=0}else{kh.status='ok';kh.level=l;kh.s=l==='summary'?ks.summary:ks.topic}
+    save();closeOv();if(l!=='no'&&k.id===S.current)celebrate(kh.s,'khutba','khutba','');(done||render)()});
+}
+function nStars(n){return n===1?'نجمة':n===2?'نجمتان':n+' نجوم'}
+function rulesCard(k){const g=rules(k),s=S.settings,girl=k.gender==='girl';
+  return `<div class="rules"><div class="rule"><b>🏠 في البيت</b>${nStars(g.home)} لكل صلاة، والفجر ${nStars(g.fajrHome)}</div>${
+   girl? (s.girl.mosqueMode==='never'&&k.mosque!==true?`<div class="rule"><b>🎁 الأسبوع</b>${s.weekGift} نجمة = هدية، ${s.weekBig} = جائزة كبرى</div>`:`<div class="rule m"><b>🕌 جمعة في المسجد</b>${nStars(g.jumua)}${s.girl.mosqueMode==='always'||k.mosque===true?` · وباقي الصلوات ${nStars(g.mosque)}`:''}</div>`)
+   : (canMosque(k)?`<div class="rule m"><b>🕌 في المسجد</b>${nStars(g.mosque)} لكل صلاة، الفجر ${nStars(g.fajrMosque)}، الجمعة ${nStars(g.jumua)}</div>`:`<div class="rule"><b>🎁 الأسبوع</b>${s.weekGift} نجمة = هدية، ${s.weekBig} = جائزة كبرى</div>`)}</div>`}
 bind.today=function(){
   bindSwitcher();
+  const kb=$('#khb');if(kb)kb.onclick=()=>askKhutba();
+  const kr=$('#khr');if(kr)kr.onclick=()=>askPin(()=>rateKhutba(kid(),dkey(prayerDay())));
   document.querySelectorAll('.pr').forEach(b=>b.onclick=()=>{
     const pk=b.dataset.p,k=kid(),key=dkey(prayerDay()),e=dayLog(k,key)[pk];
     if(e){const age=Date.now()-e.t;if(age<120000)return askUndo(pk);return toast('تمّت هذه الصلاة ✓')}
@@ -420,12 +551,13 @@ bind.today=function(){
 };
 function bind(){} // namespace
 function askWhere(pk){
-  const k=kid(),p=PRAYERS.find(x=>x.k===pk);
-  const hs=starsFor(pk,'home'),ms=starsFor(pk,'mosque');
-  ov(`<h2>صلّيتَ ${p.n}؟</h2><div class="sub">أين صلّيت يا ${esc(k.name)}؟</div>
-   <div class="where" style="${canMosque(k)?'':'grid-template-columns:1fr'}">
-    <button data-w="home">${HOME_SVG}<b>في البيت</b><span class="stars">${'★'.repeat(hs)}</span></button>
-    ${canMosque(k)?`<button class="m" data-w="mosque">${MOSQUE_SVG}<b>في المسجد</b><span class="stars">${'★'.repeat(ms)}</span><span class="badge">نجوم أكثر!</span></button>`:''}
+  const k=kid(),pd=prayerDay(),girl=k.gender==='girl';
+  const hs=starsFor(pk,'home',k,pd),ms=starsFor(pk,'mosque',k,pd),cm=canMosque(k,pk,pd);
+  const jm=pk==='dhuhr'&&isFri(pd);
+  ov(`<h2>${girl?'صلّيتِ':'صلّيتَ'} ${pName(pk,pd)}؟</h2><div class="sub">${girl?'أين صلّيتِ':'أين صلّيت'} يا ${esc(k.name)}؟</div>
+   <div class="where" style="${cm?'':'grid-template-columns:1fr'}">
+    <button data-w="home">${HOME_SVG}<b>في البيت</b><span class="stars">${'★'.repeat(Math.min(hs,8))}</span></button>
+    ${cm?`<button class="m" data-w="mosque">${MOSQUE_SVG}<b>${jm?'صلاة الجمعة':'في المسجد'}</b><span class="stars">${'★'.repeat(Math.min(ms,8))}</span><span class="badge">نجوم أكثر!</span></button>`:''}
    </div>
    <button class="bt light" id="cx">لم أصلِّ بعد</button>`);
   document.querySelectorAll('.where button').forEach(b=>b.onclick=()=>mark(pk,b.dataset.w));
@@ -435,7 +567,7 @@ function mark(pk,place){
   const k=kid(),pd=prayerDay(),key=dkey(pd);
   const before=dayStars(k,key),wBefore=weekInfo(k,pd).total;
   k.log[key]=k.log[key]||{};
-  const s=starsFor(pk,place);
+  const s=starsFor(pk,place,k,pd);
   k.log[key][pk]={p:place,s,t:Date.now()};
   save();closeOv();
   const after=dayStars(k,key),w=weekInfo(k,pd);
@@ -451,9 +583,10 @@ function askUndo(pk){
   $('#u0').onclick=closeOv;
 }
 function celebrate(n,pk,place,extra){
-  const hd=place==='mosque'?HADITH.mosque:pk==='fajr'?HADITH.fajr:HADITH.any;
+  const fri=pk==='dhuhr'&&place==='mosque'&&isFri();
+  const hd=pk==='khutba'?HADITH.khutba:fri?HADITH.jumua:place==='mosque'?HADITH.mosque:pk==='fajr'?HADITH.fajr:HADITH.any;
   const c=document.createElement('div');c.className='cel';
-  c.innerHTML=`<div><div class="big">${place==='mosque'?'🕌':'🌟'}</div><h2>${CHEERS[Math.floor(Math.random()*CHEERS.length)]}</h2>
+  c.innerHTML=`<div><div class="big">${place==='khutba'?'🎙️':place==='mosque'?'🕌':'🌟'}</div><h2>${CHEERS[Math.floor(Math.random()*CHEERS.length)]}</h2>
    <p style="font-size:24px;color:#f6d98b">+${n} ${n===1?'نجمة':n===2?'نجمتان':'نجوم'} ${'★'.repeat(Math.min(n,6))}</p>${extra?`<p style="font-weight:700">${extra}</p>`:''}
    <div class="hd">${hd[0]}<small>${hd[1]}</small></div><p style="opacity:.7;font-size:13px;margin-top:18px">المس الشاشة للمتابعة</p></div>`;
   for(let i=0;i<18;i++){const s=document.createElement('span');s.className='fly';s.textContent=i%3?'⭐':'✨';const a=Math.random()*Math.PI*2,r=140+Math.random()*180;s.style.cssText=`left:50%;top:40%;--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;animation-delay:${Math.random()*.3}s`;c.appendChild(s)}
@@ -479,7 +612,7 @@ function viewWeek(){
   <div class="blocks"><div class="blk"><div class="bh">⭐</div><div class="bb"><b>${w.total}</b>نجمة</div></div><div class="blk"><div class="bh">🌅</div><div class="bb"><b>${w.fajrDays}/7</b>فجر</div></div><div class="blk"><div class="bh">🕌</div><div class="bb"><b>${w.mosque}</b>في المسجد</div></div></div>
   <div class="goalcard"><div class="gi" style="background:#fff0c2">🎁</div><div class="gt"><b>هدية الأسبوع — ${s.weekGift} نجمة</b><small>${esc(k.weekly)}</small><div class="bar"><i style="width:${Math.min(100,w.total/s.weekGift*100)}%"></i></div><small>${w.total>=s.weekGift?'<span class="ok">✓ تحقّقت!</span>':`باقي ${s.weekGift-w.total}`}</small></div></div>
   <div class="goalcard"><div class="gi" style="background:#e2f1ea">🏆</div><div class="gt"><b>الجائزة الكبرى — ${s.weekBig} نجمة + الفجر كل يوم</b><small>${k.wish?'اخترتَ: '+esc(k.wish):'اختر جائزتك من صفحة «جوائزي»'}</small><div class="bar"><i style="width:${Math.min(100,w.total/s.weekBig*100)}%"></i></div><small>${big?'<span class="ok">✓ ما شاء الله! تحقّقت</span>':`النجوم ${w.total}/${s.weekBig} · الفجر ${w.fajrDays}/7`}</small></div></div>
-  <div class="card" style="margin-top:12px;font-size:14px;color:var(--muted);line-height:1.8"><b style="color:var(--ink)">كيف أربح؟</b><br>• كل يوم: ${s.daily} نجوم = جائزة صغيرة.<br>• نهاية الأسبوع: ${s.weekGift} نجمة = هدية.<br>• ${s.weekBig} نجمة مع صلاة الفجر كل الأيام السبعة = الجائزة الكبرى التي تختارها.${canMosque(k)?'<br>• 🕌 صلاة المسجد تعطيك نجومًا أكثر!':''}</div>`;
+  <div class="card" style="margin-top:12px;font-size:14px;color:var(--muted);line-height:1.8"><b style="color:var(--ink)">كيف أربح؟</b><br>• كل يوم: ${s.daily} نجوم = جائزة صغيرة.<br>• نهاية الأسبوع: ${s.weekGift} نجمة = هدية.<br>• ${s.weekBig} نجمة مع صلاة الفجر كل الأيام السبعة = الجائزة الكبرى التي تختارها.${k.gender!=='girl'&&canMosque(k)?'<br>• 🕌 صلاة المسجد تعطيك نجومًا أكثر!':''}${k.gender==='girl'&&canMosque(k)!==false&&S.settings.girl.mosqueMode!=='never'?'<br>• 🕌 صلاة الجمعة في المسجد تعطيك نجومًا أكثر!':''}${S.settings.khutba.on?'<br>• 🎙️ يوم الجمعة: احكِ لنا خطبة الإمام واربح نجومًا إضافية.':''}</div>`;
 }
 bind.week=bindSwitcher;
 
@@ -494,7 +627,7 @@ function viewRewards(){
   <div class="rw"><div class="row"><div class="em">🎁</div><div><h4>هدية الأسبوع</h4><p>${esc(k.weekly)} · عند ${s.weekGift} نجمة (الآن: ${w.total})</p></div></div><div class="state">${st(w.total>=s.weekGift,'w:'+w.key)}</div></div>
   <div class="rw"><div class="row"><div class="em">🏆</div><div><h4>الجائزة الكبرى</h4><p>${s.weekBig} نجمة + الفجر كل يوم (${w.total}/${s.weekBig} · فجر ${w.fajrDays}/7)</p></div></div>
    <div style="margin-top:10px;font-weight:700;color:var(--brown-d)">اختر جائزتك الكبرى:</div>
-   <div class="wish">${WISHES.map(x=>`<button class="${k.wish===x?'sel':''}" data-w="${esc(x)}">${x}</button>`).join('')}</div>
+   <div class="wish">${(S.wishes.length?S.wishes:DEF_WISHES).map(x=>`<button class="${k.wish===x?'sel':''}" data-w="${esc(x)}">${x}</button>`).join('')}</div>
    <div class="state">${st(big,'b:'+w.key)}</div></div>`;
 }
 bind.rewards=function(){
@@ -519,13 +652,22 @@ function askPin(ok){
 /* ============ فضاء الوالدين ============ */
 let editKid=null;
 function viewParent(){
-  const s=S.settings;
+  const s=S.settings,b=s.boy,g=s.girl,ks=s.khutba;
+  const pend=[];S.kids.forEach(k=>{for(const key in (k.khutba||{}))if(k.khutba[key].status==='pending')pend.push({k,key})});
   return `<div class="sec" style="margin-top:4px"><h3>فضاء الوالدين</h3><button class="bt small light" id="lock">🔒 خروج</button></div>
-  <div class="card list"><h4>الأطفال</h4>${S.kids.map(k=>{const w=weekInfo(k,prayerDay());return `<div class="it"><span class="av">${kidAv(k)}</span><div class="t"><b>${esc(k.name)}</b><div style="font-size:13px;color:var(--muted)">${w.total} نجمة هذا الأسبوع · فجر ${w.fajrDays}/7 · مسجد ${w.mosque}</div></div><button class="bt small light" data-ed="${k.id}">تعديل</button></div>`}).join('')}
+  ${pend.length?`<div class="card kh"><h4>🎙️ خطب الجمعة في انتظار التقييم</h4>${pend.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1">${esc(x.k.name)} — ${greg(fromKey(x.key))}</span><button class="bt small" data-kr="${i}" style="margin:0">تقييم</button></div>`).join('')}</div>`:''}
+  <div class="card list"><h4>الأطفال</h4>${S.kids.map(k=>{const w=weekInfo(k,prayerDay());return `<div class="it"><span class="av">${kidAv(k)}</span><div class="t"><b>${esc(k.name)}</b> ${k.gender==='girl'?'👧':'👦'}${k.code&&k.code.length?' 🔒':''}<div style="font-size:13px;color:var(--muted)">${w.total} نجمة هذا الأسبوع · فجر ${w.fajrDays}/7 · مسجد ${w.mosque}</div></div><button class="bt small light" data-ed="${k.id}">تعديل</button></div>`}).join('')}
    <button class="bt light" id="addk">+ إضافة طفل</button></div>
-  <div class="card"><h4>قواعد النجوم</h4><div style="font-size:14px;color:var(--muted);line-height:1.9">🏠 البيت: ${s.home} لكل صلاة · الفجر ${s.fajrHome}<br>🕌 المسجد (للأولاد): ${s.mosque} لكل صلاة · الفجر ${s.fajrMosque}<br>🎯 يوميًا ${s.daily} · أسبوعيًا ${s.weekGift} · الكبرى ${s.weekBig} + الفجر كل يوم</div>
-   <button class="bt light" id="sett">⚙️ الإعدادات</button></div>
-  <div class="card"><h4>سجلّ الصلوات</h4><div style="font-size:14px;color:var(--muted)">مراجعة الأيام وتصحيح أيّ خطأ.</div><button class="bt light" id="histb">📖 فتح السجل</button></div>`;
+  <div class="card"><h4>🎁 الجوائز</h4><div style="font-size:14px;color:var(--muted);line-height:1.8">جائزة اليوم وهدية الأسبوع تُعدَّل لكل طفل من زر «تعديل».<br>قائمة الجوائز الكبرى التي يختار منها الأطفال:</div>
+   <div class="list wl">${S.wishes.map((w,i)=>`<div class="it"><input data-wi="${i}" value="${esc(w)}"><button class="bt small light" data-wd="${i}" style="color:#b23a2a">✕</button></div>`).join('')}
+   <div class="it"><input id="wnew" placeholder="جائزة جديدة، مثال: 🎡 مدينة الألعاب"><button class="bt small" id="wadd">+ إضافة</button></div></div></div>
+  <div class="card"><h4>⭐ قواعد النجوم</h4><div style="font-size:14px;color:var(--muted);line-height:1.9">
+   👦 الأولاد: البيت ${b.home} · الفجر ${b.fajrHome} · المسجد ${b.mosque} · فجر المسجد ${b.fajrMosque} · الجمعة ${b.jumua}<br>
+   👧 البنات: البيت ${g.home} · الفجر ${g.fajrHome} · الجمعة في المسجد ${g.jumua} · المسجد ${{friday:'يوم الجمعة فقط',always:'كل الصلوات',never:'غير مفعّل'}[g.mosqueMode]}<br>
+   🎙️ الخطبة: الموضوع ${ks.on?ks.topic:'—'} · الملخّص ${ks.on?ks.summary:'—'}<br>
+   🎯 يوميًا ${s.daily} · أسبوعيًا ${s.weekGift} · الكبرى ${s.weekBig} + الفجر كل يوم</div>
+   <button class="bt light" id="sett">⚙️ تعديل الإعدادات</button></div>
+  <div class="card"><h4>📖 سجلّ الصلوات</h4><div style="font-size:14px;color:var(--muted)">مراجعة الأيام وتصحيح أيّ خطأ.</div><button class="bt light" id="histb">فتح السجل</button></div>`;
 }
 bind.parent=function(){
   $('#lock').onclick=()=>{hist=[];route='today';render()};
@@ -533,44 +675,67 @@ bind.parent=function(){
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{editKid=JSON.parse(JSON.stringify(S.kids.find(k=>k.id===b.dataset.ed)));go('p_kid')});
   $('#sett').onclick=()=>go('p_settings');
   $('#histb').onclick=()=>go('p_history');
+  const pend=[];S.kids.forEach(k=>{for(const key in (k.khutba||{}))if(k.khutba[key].status==='pending')pend.push({k,key})});
+  document.querySelectorAll('[data-kr]').forEach(b=>b.onclick=()=>{const x=pend[+b.dataset.kr];rateKhutba(x.k,x.key,render)});
+  document.querySelectorAll('[data-wi]').forEach(inp=>inp.onchange=()=>{const v=inp.value.trim();if(v){S.wishes[+inp.dataset.wi]=v;save();toast('تمّ التعديل')}});
+  document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const old=S.wishes[+b.dataset.wd];S.wishes.splice(+b.dataset.wd,1);S.kids.forEach(k=>{if(k.wish===old)k.wish=''});save();render()});
+  $('#wadd').onclick=()=>{const v=$('#wnew').value.trim();if(!v)return toast('اكتب اسم الجائزة');S.wishes.push(v);save();render();toast('أُضيفت الجائزة')};
 };
 function viewKidForm(){
-  const k=editKid,exists=S.kids.some(x=>x.id===k.id),mos=canMosque(k);
+  const k=editKid,exists=S.kids.some(x=>x.id===k.id),girl=k.gender==='girl';
+  const mv=k.mosque===true?'1':k.mosque===false?'0':'';
+  k._code=k._code||(k.code||[]).slice();
   return `<div class="sec" style="margin-top:4px"><h3>${exists?'تعديل '+esc(k.name):'طفل جديد'}</h3><button class="bt small light" id="bk">رجوع</button></div>
   <div class="card">${kidFields(k)}
-   <div class="fld"><label>خيار صلاة المسجد</label><div class="seg" id="f_m"><button data-v="1" class="${mos?'on':''}">🕌 مفعّل</button><button data-v="0" class="${mos?'':'on'}">غير مفعّل</button></div></div></div>
+   <div class="fld"><label>خيار صلاة المسجد</label>${segF('f_m',girl?[['','حسب الإعداد العام'],['1','دائمًا'],['0','أبدًا']]:[['','مفعّل'],['0','غير مفعّل']],mv)}</div></div>
+  <div class="card"><h4>🔒 الرمز السرّي للطفل</h4><div style="font-size:14px;color:var(--muted)">3 صور يحفظها الطفل، حتى لا يسجّل أحدٌ مكان أخيه أو أخته.</div>
+   <div class="pin" id="f_cd">${[0,1,2].map(i=>`<span style="font-size:34px;min-width:44px;text-align:center;border-bottom:2px solid var(--brown)">${k._code[i]!=null?CODE_ICONS[k._code[i]]:''}</span>`).join('')}</div>
+   <div class="codegrid">${CODE_ICONS.map((c,i)=>`<button data-c="${i}">${c}</button>`).join('')}</div>
+   <button class="bt small light" id="f_cx">مسح الرمز</button></div>
   <button class="bt" id="sv">حفظ</button>${exists&&S.kids.length>1?'<button class="bt light" id="del" style="color:#b23a2a">حذف هذا الطفل</button>':''}`;
 }
 bind.p_kid=function(){
   const k=editKid;bindKidFields(k);
-  $('#f_m').querySelectorAll('button').forEach(b=>b.onclick=()=>{readKidFields(k);k.mosque=b.dataset.v==='1';render()});
+  $('#f_m').querySelectorAll('button').forEach(b=>b.onclick=()=>{readKidFields(k);k.mosque=b.dataset.v==='1'?true:b.dataset.v==='0'?false:undefined;render()});
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{readKidFields(k);if(k._code.length>=3)k._code=[];k._code.push(+b.dataset.c);render()});
+  $('#f_cx').onclick=()=>{readKidFields(k);k._code=[];render()};
   $('#bk').onclick=back;
-  $('#sv').onclick=()=>{readKidFields(k);if(!k.name)return toast('اكتب الاسم');const i=S.kids.findIndex(x=>x.id===k.id);if(i>=0)S.kids[i]=k;else S.kids.push(k);S.current=k.id;save();toast('تمّ الحفظ');back()};
+  $('#sv').onclick=()=>{readKidFields(k);if(!k.name)return toast('اكتب الاسم');
+    if(k._code.length&&k._code.length<3)return toast('الرمز السرّي = 3 صور');k.code=k._code.slice();delete k._code;
+    const i=S.kids.findIndex(x=>x.id===k.id);if(i>=0)S.kids[i]=k;else S.kids.push(k);S.current=k.id;save();toast('تمّ الحفظ');back()};
   const d=$('#del');if(d)d.onclick=()=>{ov(`<h2>حذف ${esc(k.name)}؟</h2><div class="sub">سيُحذف سجلّه ونجومه نهائيًا.</div><button class="bt" id="y" style="background:#b23a2a;box-shadow:0 4px 0 #7d2419">نعم، احذف</button><button class="bt light" id="n">إلغاء</button>`);
     $('#y').onclick=()=>{S.kids=S.kids.filter(x=>x.id!==k.id);S.current=S.kids[0].id;save();closeOv();hist=[];route='parent';render()};$('#n').onclick=closeOv};
 };
 function numF(id,lab,val){return `<div class="fld"><label>${lab}</label><input id="${id}" type="number" min="0" max="99" value="${val}"></div>`}
+function segF(id,opts,cur){return `<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
 function viewSettings(){
-  const s=S.settings;
+  const s=S.settings,b=s.boy,g=s.girl,ks=s.khutba;
   return `<div class="sec" style="margin-top:4px"><h3>الإعدادات</h3><button class="bt small light" id="bk">رجوع</button></div>
-  <div class="card"><h4>النجوم</h4><div class="num2">${numF('s_home','🏠 صلاة في البيت',s.home)}${numF('s_fh','🏠 الفجر في البيت',s.fajrHome)}${numF('s_m','🕌 صلاة في المسجد',s.mosque)}${numF('s_fm','🕌 الفجر في المسجد',s.fajrMosque)}</div></div>
-  <div class="card"><h4>الأهداف</h4><div class="num2">${numF('s_d','الجائزة اليومية',s.daily)}${numF('s_wg','الهدية الأسبوعية',s.weekGift)}</div>${numF('s_wb','الجائزة الكبرى (مع الفجر كل يوم)',s.weekBig)}
+  <div class="card"><h4>👦 نجوم الأولاد</h4><div class="num2">${numF('b_home','🏠 صلاة في البيت',b.home)}${numF('b_fh','🏠 الفجر في البيت',b.fajrHome)}${numF('b_m','🕌 صلاة في المسجد',b.mosque)}${numF('b_fm','🕌 الفجر في المسجد',b.fajrMosque)}</div>${numF('b_j','🕌 صلاة الجمعة في المسجد',b.jumua)}</div>
+  <div class="card"><h4>👧 نجوم البنات</h4><div class="num2">${numF('g_home','🏠 صلاة في البيت',g.home)}${numF('g_fh','🏠 الفجر في البيت',g.fajrHome)}</div>${numF('g_j','🕌 صلاة الجمعة في المسجد',g.jumua)}
+   <div class="fld"><label>خيار «في المسجد» للبنات</label>${segF('g_mm',[['friday','الجمعة فقط'],['always','كل الصلوات'],['never','أبدًا']],g.mosqueMode)}<div class="hint">«الجمعة فقط» يناسب الجزائر: المساجد مفتوحة للنساء يوم الجمعة.</div></div>
+   <div class="num2">${numF('g_m','🕌 صلاة أخرى في المسجد',g.mosque)}${numF('g_fm','🕌 الفجر في المسجد',g.fajrMosque)}</div></div>
+  <div class="card"><h4>🎙️ خطبة الجمعة</h4><div class="fld">${segF('k_on',[['1','مفعّلة'],['0','غير مفعّلة']],ks.on?1:0)}</div>
+   <div class="num2">${numF('k_t','📌 ذكر الموضوع فقط',ks.topic)}${numF('k_s','📝 ملخّص الخطبة',ks.summary)}</div><div class="hint">الطفل يتكلّم أو يكتب، والوالدان يقيّمان قبل احتساب النجوم.</div></div>
+  <div class="card"><h4>🎯 الأهداف</h4><div class="num2">${numF('s_d','الجائزة اليومية',s.daily)}${numF('s_wg','الهدية الأسبوعية',s.weekGift)}</div>${numF('s_wb','الجائزة الكبرى (مع الفجر كل يوم)',s.weekBig)}
    <div class="fld"><label>بداية الأسبوع</label><select id="s_ws">${[6,0,5,1].map(d=>`<option value="${d}" ${d===s.weekStart?'selected':''}>${DAYN[d]}</option>`).join('')}</select></div></div>
-  <div class="card"><h4>أوقات الصلاة</h4>${cityField(s.city)}
-   <div class="fld"><label>فتح الصلاة بعد أذانها فقط</label><div class="seg" id="s_rt"><button data-v="1" class="${s.requireTime?'on':''}">نعم</button><button data-v="0" class="${s.requireTime?'':'on'}">لا</button></div></div>
-   <div class="fld"><label>صوت الاحتفال</label><div class="seg" id="s_snd"><button data-v="1" class="${s.sound?'on':''}">مفعّل</button><button data-v="0" class="${s.sound?'':'on'}">صامت</button></div></div></div>
-  <div class="card"><h4>الرمز السرّي</h4><div class="fld"><input id="s_pin" inputmode="numeric" maxlength="4" placeholder="رمز جديد (اتركه فارغًا للإبقاء)"></div></div>
+  <div class="card"><h4>🕰️ أوقات الصلاة</h4>${cityField(s.city)}
+   <div class="fld"><label>فتح الصلاة بعد أذانها فقط</label>${segF('s_rt',[['1','نعم'],['0','لا']],s.requireTime?1:0)}</div>
+   <div class="fld"><label>صوت الاحتفال</label>${segF('s_snd',[['1','مفعّل'],['0','صامت']],s.sound?1:0)}</div></div>
+  <div class="card"><h4>🔑 رمز الوالدين</h4><div class="fld"><input id="s_pin" inputmode="numeric" maxlength="4" placeholder="رمز جديد (اتركه فارغًا للإبقاء)"></div></div>
   <button class="bt" id="sv">حفظ الإعدادات</button>`;
 }
 bind.p_settings=function(){
-  ['s_rt','s_snd'].forEach(id=>$('#'+id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#'+id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
+  document.querySelectorAll('#view .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
   $('#bk').onclick=back;
   $('#sv').onclick=()=>{
-    const s=S.settings,g=id=>Math.max(0,Math.min(99,parseInt($('#'+id).value,10)||0));
-    s.home=g('s_home')||1;s.fajrHome=g('s_fh')||1;s.mosque=g('s_m')||1;s.fajrMosque=g('s_fm')||1;
-    s.daily=g('s_d')||1;s.weekGift=g('s_wg')||1;s.weekBig=g('s_wb')||1;s.weekStart=+$('#s_ws').value;
+    const s=S.settings,n=(id,def)=>{const v=parseInt($('#'+id).value,10);return isNaN(v)?def:Math.max(0,Math.min(99,v))},sv=id=>$('#'+id+' .on').dataset.v;
+    Object.assign(s.boy,{home:n('b_home',1),fajrHome:n('b_fh',3),mosque:n('b_m',2),fajrMosque:n('b_fm',5),jumua:n('b_j',5)});
+    Object.assign(s.girl,{home:n('g_home',2),fajrHome:n('g_fh',3),mosque:n('g_m',3),fajrMosque:n('g_fm',5),jumua:n('g_j',6),mosqueMode:sv('g_mm')});
+    Object.assign(s.khutba,{on:sv('k_on')==='1',topic:n('k_t',3),summary:n('k_s',7)});
+    s.daily=n('s_d',7)||1;s.weekGift=n('s_wg',35)||1;s.weekBig=n('s_wb',49)||1;s.weekStart=+$('#s_ws').value;
     const ci=+$('#f_city').value;s.city=ci;s.lat=CITIES[ci][1];s.lng=CITIES[ci][2];
-    s.requireTime=$('#s_rt .on').dataset.v==='1';s.sound=$('#s_snd .on').dataset.v==='1';
+    s.requireTime=sv('s_rt')==='1';s.sound=sv('s_snd')==='1';
     const p=$('#s_pin').value.trim();if(p){if(!/^\d{4}$/.test(p))return toast('الرمز 4 أرقام');S.pin=p}
     save();toast('تمّ الحفظ');back();
   };
@@ -587,16 +752,76 @@ bind.p_history=function(){
   bindSwitcher();$('#bk').onclick=back;
   document.querySelectorAll('.pp span').forEach(b=>b.onclick=()=>{
     const k=kid(),key=b.dataset.d,pk=b.dataset.p;k.log[key]=k.log[key]||{};const e=k.log[key][pk];
-    const mos=canMosque(k);
-    if(!e)k.log[key][pk]={p:'home',s:starsFor(pk,'home'),t:0};
-    else if(e.p==='home'&&mos)k.log[key][pk]={p:'mosque',s:starsFor(pk,'mosque'),t:0};
+    const d=fromKey(key),mos=canMosque(k,pk,d);
+    if(!e)k.log[key][pk]={p:'home',s:starsFor(pk,'home',k,d),t:0};
+    else if(e.p==='home'&&mos)k.log[key][pk]={p:'mosque',s:starsFor(pk,'mosque',k,d),t:0};
     else delete k.log[key][pk];
     save();render();
   });
 };
 
+
+/* ============ رسم الصفحة الأولى: طفل يحمل لوحة عليها واجهة التطبيق ============ */
+function heroSVG(){
+  const st=(x,y,r,c)=>`<path transform="translate(${x} ${y}) scale(${r/10})" d="M0-10l2.9 6.2 6.8.7-5.1 4.6 1.4 6.7L0 4.8l-6 3.4 1.4-6.7-5.1-4.6 6.8-.7z" fill="${c||'#e3a93a'}"/>`;
+  const row=(y,bg,ic,on,m)=>`<rect x="110" y="${y}" width="140" height="21" rx="6" fill="${on?(m?'#e2f1ea':'#fff6e0'):'#fff'}" stroke="${m?'#9fcdb8':'#ecdcc3'}" stroke-width=".8"/>
+    <rect x="232" y="${y+3}" width="15" height="15" rx="4" fill="${bg}"/><circle cx="239.5" cy="${y+10.5}" r="4" fill="${ic}"/>
+    <rect x="200" y="${y+5}" width="28" height="4.5" rx="2" fill="#3a2313" opacity=".75"/><rect x="208" y="${y+12}" width="20" height="3" rx="1.5" fill="#8a6a52" opacity=".5"/>
+    ${on?`${st(118,y+8,3.2)}${st(126,y+8,3.2)}${m?st(134,y+8,3.2)+st(142,y+8,3.2):''}<rect x="116" y="${y+13}" width="${m?34:22}" height="5" rx="2.5" fill="${m?'#2e6b55':'#f6e7c8'}"/>`:`<rect x="114" y="${y+4}" width="26" height="13" rx="4" fill="#7a4423"/>`}`;
+  return `<svg class="hero-art" viewBox="0 0 360 390" aria-label="طفل يحمل لوحة عليها تطبيق صلاتي">
+  <defs><radialGradient id="hg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#f6e2bd"/><stop offset="1" stop-color="#fbf6ec" stop-opacity="0"/></radialGradient>
+  <linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a4e28"/><stop offset="1" stop-color="#5c3016"/></linearGradient>
+  <pattern id="kp" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#e5dccd"/></pattern></defs>
+  <circle cx="180" cy="190" r="175" fill="url(#hg)"/>
+  ${st(48,70,9,'#f6d98b')}${st(312,58,11,'#f6d98b')}${st(330,150,7,'#e3a93a')}${st(28,160,6,'#e3a93a')}
+  <!-- كتاب -->
+  <g transform="rotate(-8 50 320)"><rect x="8" y="262" width="86" height="112" rx="6" fill="#5c3016"/><rect x="14" y="266" width="76" height="104" rx="4" fill="#7a4423" stroke="#c98a2a" stroke-width="2"/>
+   <circle cx="52" cy="318" r="22" fill="none" stroke="#e3a93a" stroke-width="2.5"/><path d="M52 300l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="#e3a93a" opacity=".85"/></g>
+  <!-- قلم -->
+  <g transform="rotate(32 320 250)"><rect x="312" y="190" width="12" height="96" rx="2" fill="#f3b23a"/><rect x="312" y="182" width="12" height="10" fill="#e9a6a0"/><path d="M312 286h12l-6 16z" fill="#f2d3a6"/><path d="M316 296h4l-2 6z" fill="#3a2313"/></g>
+  <!-- الجسم -->
+  <path d="M86 390c4-90 40-132 94-132s90 42 94 132z" fill="#f3ead9"/>
+  <path d="M160 262l20 26 20-26" fill="none" stroke="#e2d3bb" stroke-width="3"/><circle cx="180" cy="300" r="3" fill="#e2d3bb"/><circle cx="180" cy="318" r="3" fill="#e2d3bb"/>
+  <rect x="166" y="226" width="28" height="36" rx="10" fill="#efc39b"/>
+  <!-- الرأس -->
+  <circle cx="122" cy="150" r="14" fill="#efc39b"/><circle cx="238" cy="150" r="14" fill="#efc39b"/>
+  <ellipse cx="180" cy="152" rx="58" ry="66" fill="#f2c9a0"/>
+  <g fill="#4a2812"><circle cx="128" cy="124" r="13"/><circle cx="232" cy="124" r="13"/><circle cx="134" cy="108" r="12"/><circle cx="226" cy="108" r="12"/><circle cx="124" cy="140" r="9"/><circle cx="236" cy="140" r="9"/></g>
+  <path d="M120 112c0-40 28-62 60-62s60 22 60 62c-20-8-40-11-60-11s-40 3-60 11z" fill="#fbf8f2"/><path d="M120 112c0-40 28-62 60-62s60 22 60 62c-20-8-40-11-60-11s-40 3-60 11z" fill="url(#kp)"/>
+  <path d="M121 111c20-8 39-11 59-11s39 3 59 11" fill="none" stroke="#e2d6c4" stroke-width="3"/>
+  <g fill="none" stroke="#6b4a2f" stroke-width="3.5"><circle cx="158" cy="152" r="17"/><circle cx="202" cy="152" r="17"/><path d="M175 150h10M141 148l-16-4M219 148l16-4"/></g>
+  <circle cx="160" cy="153" r="5" fill="#3a2313"/><circle cx="200" cy="153" r="5" fill="#3a2313"/><circle cx="162" cy="151" r="1.6" fill="#fff"/><circle cx="202" cy="151" r="1.6" fill="#fff"/>
+  <path d="M150 131q8-5 16 0M194 131q8-5 16 0" stroke="#4a2812" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M164 184q16 13 32 0" stroke="#7a4423" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="140" cy="176" r="8" fill="#f19a8a" opacity=".35"/><circle cx="220" cy="176" r="8" fill="#f19a8a" opacity=".35"/>
+  <path d="M60 390c6-40 18-66 34-80M300 390c-6-44-18-72-34-92" stroke="#efe4d0" stroke-width="30" fill="none" stroke-linecap="round"/>
+  <!-- اللوحة -->
+  <g transform="rotate(-4 180 300)">
+   <rect x="96" y="232" width="168" height="134" rx="12" fill="#2b1a10"/>
+   <rect x="104" y="239" width="152" height="120" rx="6" fill="#fbf6ec"/>
+   <rect x="110" y="244" width="140" height="34" rx="8" fill="url(#jg)"/>
+   <text x="238" y="268" font-family="Amiri,serif" font-weight="700" font-size="20" fill="#f6d98b" text-anchor="end">8</text>
+   <rect x="168" y="257" width="52" height="4" rx="2" fill="#fff" opacity=".7"/><rect x="168" y="265" width="56" height="5" rx="2.5" fill="rgba(255,255,255,.2)"/><rect x="178" y="265" width="46" height="5" rx="2.5" fill="#e3a93a"/>
+   <rect x="118" y="248" width="26" height="26" rx="6" fill="rgba(255,255,255,.15)" stroke="rgba(255,255,255,.5)"/>${st(126,264,3,'#f6d98b')}${st(135,258,3,'#f6d98b')}${st(132,269,3,'#f6d98b')}
+   ${row(283,'#fde3c9','#f3a53a',1,1)}${row(307,'#fff0c2','#f5b52e',1,0)}${row(331,'#ffe1b0','#ec9436',0,0)}
+  </g>
+  <!-- اليدان -->
+  <ellipse cx="96" cy="312" rx="15" ry="19" fill="#f2c9a0"/><ellipse cx="262" cy="300" rx="15" ry="19" fill="#f2c9a0"/>
+  </svg>`;
+}
+function splash(){
+  const d=document.createElement('div');d.className='splash';
+  d.innerHTML=`${heroSVG()}<h1>صلاتي</h1><div class="ay">وَأْمُرْ أَهْلَكَ بِالصَّلَاةِ وَاصْطَبِرْ عَلَيْهَا</div>`;
+  d.onclick=()=>{d.classList.add('out');setTimeout(()=>d.remove(),500)};
+  document.body.appendChild(d);setTimeout(()=>d.onclick&&d.onclick(),1900);
+}
 /* ============ تشغيل ============ */
+if(S&&S.kids.length>1)S.locked=true;
 render();
+if(S)splash();
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
+  if(S&&S.kids.length>1&&Date.now()-hiddenAt>60000&&hiddenAt){S.locked=true;closeOv();hist=[];render()}});
 // تحديث الشاشة كل دقيقة (فتح الصلوات بعد الأذان)
 setInterval(()=>{if(S&&route==='today'&&!document.querySelector('.ov,.cel'))render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)render()});
