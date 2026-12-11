@@ -79,7 +79,7 @@ input,select{font-family:inherit;font-size:17px;color:var(--ink)}
 
 /* tabs */
 .tabs{display:flex;background:#fff;border-top:1.5px solid #ecdcc3;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(74,40,18,.07)}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;font-size:13px;color:var(--muted);font-weight:700}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;font-size:12px;white-space:nowrap;color:var(--muted);font-weight:700}
 .tabs button svg{width:26px;height:26px}
 .tabs button.on{color:#fff;background:var(--brown)}
 
@@ -247,6 +247,20 @@ input,select{font-family:inherit;font-size:17px;color:var(--ink)}
 .pst .scr .bk small{display:block;direction:rtl;font-family:Tajawal;font-size:1.35cqw;color:#7a6a5a;padding:.2cqw 1cqw 1cqw;line-height:1.3}
 .pst .fog{left:0;right:0;bottom:0;height:9%;background:linear-gradient(transparent,rgba(249,246,240,.95))}
 .pstc{aspect-ratio:736/880;overflow:hidden;border-radius:0 0 26px 26px;position:relative}
+.pimg{position:relative;width:100%;aspect-ratio:941/1672;overflow:hidden;background:#fbf3e6;border-radius:0 0 26px 26px}
+.pimg img{display:block;width:100%;height:auto}
+.pimg.c{aspect-ratio:941/760}
+.pimg.c img{transform:translateY(-18.5%)}
+.splash .pimg{border-radius:0;max-height:100vh}
+.gd .pg{display:block;width:100%;border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px;border:1.5px solid #ecdcc3;background:#fff}
+.zoom{position:fixed;inset:0;z-index:40;background:#2b1a10;display:flex;flex-direction:column}
+.zoom .zb{display:flex;gap:8px;padding:10px;align-items:center;justify-content:space-between;color:#fff}
+.zoom .zb button{background:#fff;color:var(--brown);border-radius:12px;padding:8px 14px;font-weight:700;font-size:18px}
+.zoom .zs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.zoom .zs img{display:block;margin:0 auto;transition:width .2s}
+.learn{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2e8b57,#1f6b43);color:#fff;border-radius:var(--r);padding:12px 14px;margin-top:12px;width:100%;text-align:right;box-shadow:var(--shadow)}
+.learn b{font-family:Amiri,serif;font-size:22px;display:block}
+.learn small{opacity:.9;font-size:13px}
 .who-pend{padding:0 16px 20px}
 .who-pend h3{position:relative;font-family:Amiri,serif;font-size:24px;color:var(--brown-d);text-align:center;margin:12px 0 4px}
 
@@ -281,6 +295,7 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid #e2cd
     <button data-r="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>اليوم</button>
     <button data-r="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>أسبوعي</button>
     <button data-r="rewards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 3 5 6.5 7.5 8M12 8s2-5 4.5-5S19 6.5 16.5 8"/></svg>جوائزي</button>
+    <button data-r="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h6"/></svg>كيف أصلّي</button>
     <button data-r="parent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>الوالدان</button>
   </nav>
 </div>
@@ -501,7 +516,7 @@ function render(){
   if(S.locked&&S.kids.length>1)route='who';
   $('#tabs').classList.toggle('hide',route==='who');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===route||(route.startsWith('p_')&&b.dataset.r==='parent')));
-  const f={who:viewWho,today:viewToday,week:viewWeek,rewards:viewRewards,parent:viewParent,p_kid:viewKidForm,p_settings:viewSettings,p_history:viewHistory}[route]||viewToday;
+  const f={who:viewWho,guide:viewGuide,today:viewToday,week:viewWeek,rewards:viewRewards,parent:viewParent,p_kid:viewKidForm,p_settings:viewSettings,p_history:viewHistory}[route]||viewToday;
   v.innerHTML=f();bind[route]&&bind[route]();
   if(chg)v.scrollTop=0;
 }
@@ -657,7 +672,8 @@ function viewToday(){
   <div class="sec"><h3>صلواتي اليوم</h3><span>${S.settings.requireTime?'تُفتح كل صلاة بعد أذانها':''}</span></div>
   ${rows}
   ${khutbaCard(k,pd,key)}
-  ${rulesCard(k)}`;
+  ${rulesCard(k)}
+  <button class="learn" id="golearn"><span style="font-size:34px">📖</span><span><b>كيف أصلّي؟</b><small>تعلّم صفة صلاة النبي ﷺ خطوة بخطوة</small></span></button>`;
 }
 function khutbaCard(k,pd,key){
   const ks=S.settings.khutba;if(!ks.on||!isFri(pd))return '';
@@ -744,6 +760,7 @@ function rulesCard(k){const g=rules(k),girl=k.gender==='girl',cm=canMosque(k)||(
 bind.today=function(){
   bindSwitcher();
   const kb=$('#khb');if(kb)kb.onclick=()=>askKhutba();
+  const gl=$('#golearn');if(gl)gl.onclick=()=>go('guide');
   const kr=$('#khr');if(kr)kr.onclick=()=>askPin(()=>rateKhutba(kid(),dkey(prayerDay())));
   document.querySelectorAll('.pr').forEach(b=>b.onclick=()=>{
     const pk=b.dataset.p,k=kid(),key=dkey(prayerDay()),e=dayLog(k,key)[pk];
@@ -839,6 +856,29 @@ bind.rewards=function(){
   document.querySelectorAll('.wish button').forEach(b=>b.onclick=()=>{kid().wish=b.dataset.w;save();render();toast('اخترت: '+b.dataset.w)});
   document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>askPin(()=>{const k=kid();k.claims=k.claims||{};k.claims[b.dataset.claim]=Date.now();save();render();toast('تمّ تسليم الجائزة 🎉')}));
 };
+
+/* ============ كيف أصلّي؟ (صفة صلاة النبي ﷺ للصغار) ============ */
+const GUIDE=[['p-1.jpg','قبل أن أبدأ'],['p-2.jpg','خطوات الصلاة ١/٣'],['p-3.jpg','خطوات الصلاة ٢/٣'],['p-4.jpg','خطوات الصلاة ٣/٣'],['p-5.jpg','تذكير مهم وعدد الركعات']];
+function viewGuide(){
+  return `<div class="sec" style="margin-top:4px"><h3>📖 كيف أصلّي؟</h3><span>صفة صلاة النبي ﷺ</span></div>
+   <div class="card" style="font-size:14px;color:var(--muted);line-height:1.8">قال النبي ﷺ: «صلّوا كما رأيتموني أصلّي» (رواه البخاري).<br>دليل مصوّر في 5 صفحات، مقتبس من «تلخيص صفة صلاة النبي ﷺ» للعلّامة الألباني رحمه الله. المس أيّ صفحة لتكبيرها.</div>
+   <div class="seg" style="margin-bottom:12px;flex-wrap:wrap">${GUIDE.map((g,i)=>`<button data-gj="${i}" style="flex:1 1 30%;font-size:13px;padding:8px">${i+1}. ${g[1]}</button>`).join('')}</div>
+   <div class="gd">${GUIDE.map((g,i)=>`<img class="pg" id="gp${i}" data-gz="${i}" src="guide/${g[0]}" alt="${g[1]}" loading="lazy">`).join('')}</div>`;
+}
+bind.guide=function(){
+  document.querySelectorAll('[data-gj]').forEach(b=>b.onclick=()=>{const e=$('#gp'+b.dataset.gj);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})});
+  document.querySelectorAll('[data-gz]').forEach(im=>im.onclick=()=>zoomPage(+im.dataset.gz));
+};
+function zoomPage(i){
+  let z=1;const d=document.createElement('div');d.className='zoom ov';
+  const draw=()=>{d.innerHTML=`<div class="zb"><button id="zx">✕</button><span>${i+1} / ${GUIDE.length} · ${GUIDE[i][1]}</span><span><button id="zm">−</button> <button id="zp">+</button></span></div>
+    <div class="zs"><img src="guide/${GUIDE[i][0]}" style="width:${z*100}%"></div>
+    <div class="zb"><button id="zn" ${i>=GUIDE.length-1?'disabled style="opacity:.4"':''}>التالية ←</button><button id="zv" ${i<=0?'disabled style="opacity:.4"':''}>→ السابقة</button></div>`;
+    d.querySelector('#zx').onclick=()=>d.remove();
+    d.querySelector('#zp').onclick=()=>{z=Math.min(3,z+.5);draw()};d.querySelector('#zm').onclick=()=>{z=Math.max(1,z-.5);draw()};
+    d.querySelector('#zn').onclick=()=>{if(i<GUIDE.length-1){i++;z=1;draw()}};d.querySelector('#zv').onclick=()=>{if(i>0){i--;z=1;draw()}};};
+  draw();document.body.appendChild(d);
+}
 
 /* ============ النسخ الاحتياطي ============ */
 function exportBackup(){
@@ -1095,32 +1135,13 @@ function boySVG(){
   <path d="M130 168q20 15 40 0" stroke="#8a4e33" stroke-width="4.5" fill="none" stroke-linecap="round"/>
   <circle cx="104" cy="158" r="9" fill="#f19a8a" opacity=".3"/><circle cx="196" cy="158" r="9" fill="#f19a8a" opacity=".3"/></svg>`;
 }
+/* الصفحة الأولى: صورة الملصق (img/poster.jpg) */
 function posterHTML(compact){
-  const med=`<svg class="med" viewBox="0 0 100 100"><g fill="none" stroke="#d9a548" stroke-width="2"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="36"/>${Array.from({length:16},(_,i)=>`<ellipse cx="50" cy="14" rx="5" ry="9" transform="rotate(${i*22.5} 50 50)"/>`).join('')}</g><text x="50" y="57" text-anchor="middle" font-family="Amiri,serif" font-weight="700" font-size="17" fill="#e8c070">صلاتي</text></svg>`;
-  const art=`<svg class="art" viewBox="0 0 100 100"><circle cx="58" cy="52" r="40" fill="#fff1d6"/><circle cx="50" cy="80" r="30" fill="#f6d98b" opacity=".55"/>
-   <rect x="34" y="34" width="36" height="46" rx="7" fill="#fff" stroke="#c98a2a" stroke-width="2.5"/><rect x="38" y="26" width="28" height="9" rx="3" fill="#2e6b55"/>
-   ${[[44,70],[56,66],[50,56],[62,52],[44,48]].map(([x,y])=>`<path transform="translate(${x} ${y}) scale(.55)" d="M0-10l2.9 6.2 6.8.7-5.1 4.6 1.4 6.7L0 4.8l-6 3.4 1.4-6.7-5.1-4.6 6.8-.7z" fill="#e3a93a"/>`).join('')}
-   <circle cx="86" cy="22" r="5" fill="#e3a93a"/><path d="M14 30a9 9 0 1 0 6 14 8 8 0 0 1-6-14z" fill="#c98a2a"/><text x="22" y="76" font-size="13" fill="#b0703a" font-family="Amiri">ب</text><text x="80" y="64" font-size="13" fill="#b0703a" font-family="Amiri">ت</text></svg>`;
-  return `${compact?'<div class="pstc">':''}<div class="pst"><div class="glow"></div>
-   <div class="qa"><span class="qt">القاعدة النورانية</span><span class="ql">أَ بَ تَ ثَ جَ حَ خَ دَ ذَ رَ زَ سَ شَ صَ ضَ طَ ظَ عَ غَ فَ قَ كَ لَ مَ نَ هَ وَ يَ</span></div>
-   <div class="enr">ابدأ الآن</div>
-   <div class="ver">وَأْمُرْ أَهْلَكَ بِالصَّلَاةِ وَاصْطَبِرْ عَلَيْهَا</div>
-   <div class="h1"><b>امنح</b><i>طفلك</i><b>أجمل</b><i>بداية</i></div>
-   <div class="sub"><span>نُعوِّد أبناءنا على الصلاة من سنّ السابعة: نجومٌ لكلّ صلاة، وأكثرُ في المسجد، مع الأذكار وخطبة الجمعة.</span></div>
-   <div class="pen"></div>
-   <div class="book"><div class="bi"></div><div class="bt1">القرآن الكريم</div>${med}<div class="bt2">مُرُوا أولادَكم<br>بالصلاة لسبع</div><div class="rib"></div></div>
-   <div class="boy">${boySVG()}</div>
-   <div class="lap"><div class="scr">
-     <span class="ybar">⭐ عوِّدوا أطفالكم على الصلاة من سنّ السابعة</span>
-     <div class="row"><div class="tx"><span class="tt">صلِّ، اجمعِ النجوم، <em>واربح</em> الجوائز</span><span class="tm">«مُرُوا أولادَكم بالصلاةِ وهم أبناءُ سبعِ سنين» — أبو داود</span><span class="pl">ابدأ مجانًا</span><span class="pl g">بدون إنترنت</span></div>${art}</div>
-     <span class="t2">ولدٌ أو بنت، في البيت أو المسجد… لكلّ طفلٍ نجومُه وجوائزه</span>
-     <div class="blks"><div class="bk"><span class="bh">👦</span><b>سجّل طفلك</b><small>اسمه وصورته ورمزه السرّي</small></div><div class="bk"><span class="bh">🕌</span><b>صلِّ في وقتها</b><small>البيت، الجماعة أو المسجد</small></div><div class="bk"><span class="bh">🎁</span><b>اربح جائزتك</b><small>يومية وأسبوعية وكبرى</small></div></div>
-   </div></div>
-   <div class="fog"></div></div>${compact?'</div>':''}`;
+  return compact?`<div class="pimg c"><img src="img/poster.jpg" alt="امنح طفلك أجمل بداية"></div>`:`<div class="pimg"><img src="img/poster.jpg" alt="امنح طفلك أجمل بداية"></div>`;
 }
 function splash(){
   const d=document.createElement('div');d.className='splash';
-  d.style.justifyContent='flex-start';d.innerHTML=`<div style="width:100%;max-width:520px;position:relative">${posterHTML()}</div>`;
+  d.style.justifyContent='center';d.style.background='#fbf3e6';d.innerHTML=`<div style="width:100%;max-width:520px;position:relative">${posterHTML()}</div>`;
   d.onclick=()=>{d.classList.add('out');setTimeout(()=>d.remove(),500)};
   document.body.appendChild(d);setTimeout(()=>d.onclick&&d.onclick(),2300);
 }
