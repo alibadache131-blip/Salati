@@ -250,15 +250,19 @@ const HADITH={
   fajr:['«مَن صلّى الصبحَ فهو في ذِمّةِ الله»','رواه مسلم'],
   mosque:['«صلاةُ الجماعةِ أفضلُ من صلاةِ الفَذِّ بسبعٍ وعشرين درجة»','متفق عليه'],
   jumua:['«خيرُ يومٍ طلعت عليه الشمسُ يومُ الجمعة»','رواه مسلم'],
+  adhkar:['«مَن سبَّحَ اللهَ في دُبُرِ كلِّ صلاةٍ ثلاثًا وثلاثين…» إلى آخر الحديث: «غُفِرَتْ خطاياه وإن كانت مثلَ زَبَدِ البحر»','رواه مسلم'],
   khutba:['«إذا قلتَ لصاحبِك يومَ الجمعةِ: أنصِتْ، والإمامُ يخطبُ، فقد لَغَوْتَ»','متفق عليه']};
 
 /* ============ الحالة والتخزين ============ */
 const KEY='salati.v1';
 const DEF_WISHES=['🚲 دراجة','⚽ كرة','🧸 لعبة','📚 قصص','🎨 أدوات رسم','🏞️ نزهة عائلية','🧩 لغز تركيب','🍕 عشاء في مطعم','⌚ ساعة'];
 const DEF_SETTINGS={city:0,lat:36.7538,lng:3.0588,daily:7,weekGift:35,weekBig:49,weekStart:6,requireTime:true,sound:true,
-  boy:{home:1,fajrHome:3,mosque:2,fajrMosque:5,jumua:5},
-  girl:{home:2,fajrHome:3,mosque:3,fajrMosque:5,jumua:6,mosqueMode:'friday'},
-  khutba:{on:true,topic:3,summary:7}};
+  boy:{home:1,fajrHome:3,jamaa:2,fajrJamaa:4,mosque:3,fajrMosque:5,jumua:5},
+  girl:{home:2,fajrHome:3,jamaa:3,fajrJamaa:4,mosque:3,fajrMosque:5,jumua:6,mosqueMode:'friday'},
+  khutba:{on:true,topic:3,summary:7},
+  // الدقائق بين الأذان والإقامة + مدة الصلاة: خيار المسجد/الجماعة لا يُفتح قبل انتهائها
+  timing:{iqama:{fajr:20,dhuhr:15,asr:10,maghrib:5,isha:10},jumua:40,duration:15},
+  ai:{mode:'share',key:'',model:'claude-haiku-5-5'}};
 let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){
   const o=s.settings||{};
@@ -267,6 +271,10 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){
   st.boy=Object.assign({},DEF_SETTINGS.boy,o.boy||(o.home!=null?{home:o.home,fajrHome:o.fajrHome,mosque:o.mosque,fajrMosque:o.fajrMosque}:{}));
   st.girl=Object.assign({},DEF_SETTINGS.girl,o.girl||{});
   st.khutba=Object.assign({},DEF_SETTINGS.khutba,o.khutba||{});
+  // v1.2: صلاة الجماعة في البيت — نجوم بين البيت والمسجد
+  if(o.boy&&o.boy.jamaa==null&&st.boy.mosque===2)st.boy.mosque=3;
+  st.timing=Object.assign({},DEF_SETTINGS.timing,o.timing||{});st.timing.iqama=Object.assign({},DEF_SETTINGS.timing.iqama,(o.timing||{}).iqama||{});
+  st.ai=Object.assign({},DEF_SETTINGS.ai,o.ai||{});
   ['home','fajrHome','mosque','fajrMosque'].forEach(k=>delete st[k]);
   s.settings=st; if(!Array.isArray(s.wishes))s.wishes=DEF_WISHES.slice();
   return s}}catch(e){}return null}
@@ -301,12 +309,18 @@ function greg(d){try{return new Intl.DateTimeFormat('ar-DZ',{weekday:'long',day:
 const isFri=d=>(d||prayerDay()).getDay()===5;
 function rules(k){return S.settings[(k&&k.gender)==='girl'?'girl':'boy']}
 function starsFor(pk,place,k,d){const g=rules(k||kid());
-  if(pk==='fajr')return place==='mosque'?g.fajrMosque:g.fajrHome;
+  if(pk==='fajr')return place==='mosque'?g.fajrMosque:place==='jamaa'?g.fajrJamaa:g.fajrHome;
   if(pk==='dhuhr'&&isFri(d)&&place==='mosque')return g.jumua;
-  return place==='mosque'?g.mosque:g.home}
+  return place==='mosque'?g.mosque:place==='jamaa'?g.jamaa:g.home}
+const canJamaa=k=>k.jamaa!==false;
+/* متى يُفتح خيار المسجد/الجماعة: الأذان + (الإقامة للمسجد) + مدة الصلاة */
+function groupOpen(pk,place,d){const t=times(d||prayerDay());if(!t)return null;const tm=S.settings.timing;
+  let m=tm.duration;if(place==='mosque')m+=(pk==='dhuhr'&&isFri(d))?tm.jumua:(tm.iqama[pk]||0);
+  return new Date(t[pk].getTime()+m*60000)}
+const PLACE={home:['🏠','في البيت'],jamaa:['👨‍👩‍👦','جماعة في البيت'],mosque:['🕌','في المسجد']};
 const pName=(pk,d)=>pk==='dhuhr'&&isFri(d)?'الجمعة':PRAYERS.find(x=>x.k===pk).n;
 function dayLog(k,key){return (k.log&&k.log[key])||{}}
-function dayStars(k,key){const l=dayLog(k,key);let n=0;for(const p in l)n+=l[p].s||0;const kh=k.khutba&&k.khutba[key];if(kh&&kh.status==='ok')n+=kh.s||0;return n}
+function dayStars(k,key){const l=dayLog(k,key);let n=0;for(const p in l)n+=(l[p].s||0)+(l[p].a||0);const kh=k.khutba&&k.khutba[key];if(kh&&kh.status==='ok')n+=kh.s||0;return n}
 function weekInfo(k,anyDay){
   const st=weekStartOf(anyDay);let total=0,fajrDays=0,mosque=0;const days=[];
   for(let i=0;i<7;i++){const d=addDays(st,i),key=dkey(d),l=dayLog(k,key),n=dayStars(k,key);
@@ -322,6 +336,50 @@ function canMosque(k,pk,d){
   return pk?(pk==='dhuhr'&&isFri(d)):isFri(d);
 }
 
+
+/* ============ أذكار ما بعد الصلاة (الثابتة) — برنامج تدريجي ============ */
+const ADHKAR=[
+ {id:'kursi',t:'آية الكرسي',n:1,src:'النسائي في الكبرى (9848)، وصحّحه الألباني',
+  x:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ\nاللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ'},
+ {id:'istighfar',t:'الاستغفار',n:1,src:'رواه مسلم (591)',
+  x:'أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ\nاللَّهُمَّ أَنْتَ السَّلَامُ، وَمِنْكَ السَّلَامُ، تَبَارَكْتَ ذَا الْجَلَالِ وَالْإِكْرَامِ'},
+ {id:'tasbih',t:'التسبيح والتحميد والتكبير',n:1,src:'رواه مسلم (597)',
+  x:'سُبْحَانَ اللَّهِ (33 مرة)\nالْحَمْدُ لِلَّهِ (33 مرة)\nاللَّهُ أَكْبَرُ (33 مرة)\nوتمام المائة: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+  counts:[['سُبْحَانَ اللَّهِ',33],['الْحَمْدُ لِلَّهِ',33],['اللَّهُ أَكْبَرُ',33]]},
+ {id:'muawwidhat',t:'المعوّذات',n:1,src:'رواه أبو داود (1523) والترمذي (2903)، وهو صحيح',
+  x:'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ\n\nبِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ\n\nبِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ'},
+ {id:'tahlil1',t:'لا إله إلا الله… لا مانع لما أعطيت',n:1,src:'رواه البخاري (844) ومسلم (593)',
+  x:'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ'},
+ {id:'aini',t:'اللهم أعنّي على ذكرك',n:1,src:'رواه أبو داود (1522) والنسائي (1303)، وهو صحيح',
+  x:'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ، وَشُكْرِكَ، وَحُسْنِ عِبَادَتِكَ'},
+ {id:'tahlil2',t:'لا إله إلا الله… ولا نعبد إلا إياه',n:1,src:'رواه مسلم (594)',
+  x:'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، لَا إِلَهَ إِلَّا اللَّهُ، وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، لَهُ النِّعْمَةُ وَلَهُ الْفَضْلُ، وَلَهُ الثَّنَاءُ الْحَسَنُ، لَا إِلَهَ إِلَّا اللَّهُ مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ'},
+ {id:'qini',t:'ربِّ قِني عذابك',n:1,src:'رواه مسلم (709)',
+  x:'رَبِّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ'}];
+const DEF_ADHKAR={on:false,start:'',every:7,stars:1,extra:0};
+function adhkarOn(k){return !!(k&&k.adhkar&&k.adhkar.on)}
+function adhkarCount(k){const a=k.adhkar;if(!a||!a.on)return 0;
+  const days=Math.max(0,Math.floor((prayerDay()-fromKey(a.start||dkey(prayerDay())))/86400000));
+  return Math.max(1,Math.min(ADHKAR.length,1+Math.floor(days/Math.max(1,a.every))+(a.extra||0)))}
+function nextAdhkarDate(k){const a=k.adhkar,c=adhkarCount(k);if(c>=ADHKAR.length)return null;
+  return addDays(fromKey(a.start),(c-(a.extra||0))*a.every)}
+const ageEvery=age=>!age?7:age<=8?7:age<=10?5:3;
+function openAdhkar(pk){
+  const k=kid(),c=adhkarCount(k),list=ADHKAR.slice(0,c),nx=nextAdhkarDate(k);
+  const cnt={};
+  ov(`<h2>📿 أذكار ما بعد الصلاة</h2><div class="sub">${c===1?'ذكرُك هذا الأسبوع':'أذكارك ('+c+' من '+ADHKAR.length+')'} · +${k.adhkar.stars} ⭐</div>
+   ${list.map((a,i)=>`<div class="card" style="${i===c-1&&c>1?'border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,169,58,.25)':''}"><h4>${i===c-1&&c>1?'✨ جديد: ':''}${a.t}</h4>
+     <div style="font-family:Amiri,serif;font-size:21px;line-height:2;white-space:pre-line;color:var(--ink)">${a.x}</div>
+     ${a.counts?`<div style="display:flex;gap:8px;margin-top:8px">${a.counts.map(([w,n],j)=>`<button class="bt small light" data-cn="${i}-${j}" data-max="${n}" style="flex:1;font-family:Amiri,serif;font-size:16px">${w}<br><b data-cv="${i}-${j}">0</b>/${n}</button>`).join('')}</div>`:''}
+     <div style="font-size:12px;color:var(--muted);margin-top:6px">📚 ${a.src}</div></div>`).join('')}
+   ${nx?`<div class="sub">🔜 ذكر جديد يُضاف يوم ${greg(nx)}</div>`:'<div class="sub">🏅 ما شاء الله! تعلّمتَ كل الأذكار</div>'}
+   <button class="bt green" id="adok">قرأتُ الأذكار ✓</button><button class="bt light" id="adx">لاحقًا</button>`);
+  document.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>{const id=b.dataset.cn,mx=+b.dataset.max;cnt[id]=Math.min(mx,(cnt[id]||0)+1);
+    document.querySelector(`[data-cv="${id}"]`).textContent=cnt[id];if(cnt[id]===mx){b.style.background='var(--mosque-l)';try{Android.vibrate()}catch(e){}}});
+  $('#adx').onclick=closeOv;
+  $('#adok').onclick=()=>{const key=dkey(prayerDay()),e=k.log[key]&&k.log[key][pk];if(!e)return closeOv();
+    e.a=k.adhkar.stars;save();closeOv();celebrate(e.a,pk,'adhkar','');render()};
+}
 /* ============ أيقونات ورسومات ============ */
 function avatarSVG(a){
   const skins=['#f2c9a0','#e3ae80','#c98d5e','#a8714a'];
@@ -347,6 +405,7 @@ function prayerIcon(k){
   return `<div class="ic" style="background:${bg}"><svg viewBox="0 0 48 48" width="36" height="36">${g}</svg></div>`;
 }
 const HOME_SVG='<svg viewBox="0 0 64 64"><path d="M8 30L32 10l24 20" fill="none" stroke="#7a4423" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 27v27h36V27" fill="#fbe9c8" stroke="#7a4423" stroke-width="3.5"/><rect x="27" y="38" width="10" height="16" rx="2" fill="#b0703a"/><rect x="18" y="32" width="7" height="7" rx="1" fill="#f6d98b"/><rect x="39" y="32" width="7" height="7" rx="1" fill="#f6d98b"/></svg>';
+const JAMAA_SVG='<svg viewBox="0 0 64 64"><rect x="6" y="50" width="52" height="5" rx="2.5" fill="#b0703a"/><circle cx="20" cy="18" r="7" fill="#7a4423"/><path d="M10 50c0-12 4-20 10-20s10 8 10 20z" fill="#2e6b55"/><circle cx="42" cy="22" r="6" fill="#b0703a"/><path d="M33 50c0-10 4-17 9-17s9 7 9 17z" fill="#e3a93a"/><circle cx="52" cy="30" r="4.5" fill="#7a4423"/><path d="M46 50c0-8 3-13 6-13s6 5 6 13z" fill="#2e6b55" opacity=".8"/></svg>';
 const MOSQUE_SVG='<svg viewBox="0 0 64 64"><path d="M20 30c0-8 6-13 12-17 6 4 12 9 12 17z" fill="#2e6b55"/><path d="M32 6v7" stroke="#e3a93a" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="5" r="2.4" fill="#e3a93a"/><rect x="16" y="30" width="32" height="24" fill="#e2f1ea" stroke="#2e6b55" stroke-width="3"/><path d="M27 54V44a5 5 0 0 1 10 0v10" fill="#2e6b55"/><rect x="6" y="20" width="6" height="34" rx="2" fill="#2e6b55"/><path d="M6 20l3-8 3 8z" fill="#e3a93a"/><rect x="52" y="20" width="6" height="34" rx="2" fill="#2e6b55"/><path d="M52 20l3-8 3 8z" fill="#e3a93a"/></svg>';
 function jarSVG(n,max){
   const f=Math.min(1,n/Math.max(1,max));const h=58*f;
@@ -438,7 +497,15 @@ function bindKidFields(k){
     r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=220;c.width=c.height=z;const m=Math.min(im.width,im.height);
       c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);readKidFields(k);k.photo=c.toDataURL('image/jpeg',.82);render()};im.src=r.result};r.readAsDataURL(f)};
 }
-function readKidFields(k){k.name=$('#f_name').value.trim();k.daily=$('#f_daily').value.trim();k.weekly=$('#f_weekly').value.trim()}
+function readExtra(k){
+  const ag=$('#f_age');if(!ag)return;const v=parseInt(ag.value,10);k.age=isNaN(v)?undefined:v;
+  const j=$('#f_ja .on');if(j)k.jamaa=j.dataset.v==='1';
+  const a=$('#f_ad .on');if(a){const on=a.dataset.v==='1';k.adhkar=Object.assign({},DEF_ADHKAR,k.adhkar||{});
+    if(on&&!k.adhkar.on){k.adhkar.start=dkey(prayerDay());k.adhkar.extra=0}k.adhkar.on=on;
+    const e=parseInt($('#f_ade')&&$('#f_ade').value,10),st=parseInt($('#f_ads')&&$('#f_ads').value,10);
+    if(!isNaN(e)&&e>0)k.adhkar.every=e;if(!isNaN(st)&&st>=0)k.adhkar.stars=st}
+}
+function readKidFields(k){readExtra(k);k.name=$('#f_name').value.trim();k.daily=$('#f_daily').value.trim();k.weekly=$('#f_weekly').value.trim()}
 function cityField(ci){return `<div class="fld"><select id="f_city">${CITIES.map((c,i)=>`<option value="${i}" ${i===ci?'selected':''}>${c[0]}</option>`).join('')}</select><div class="hint">الحساب: رابطة العالم الإسلامي (الفجر 18°، العشاء 17°) — يعمل دون إنترنت.</div></div>`}
 const kidAv=k=>k.photo?`<img class="ph-img" src="${k.photo}" alt="">`:avatarSVG(AVATARS[k.gender||'boy'][k.av||0]||AVATARS.boy[0]);
 
@@ -474,9 +541,10 @@ function viewToday(){
   const goal=s.daily,left=Math.max(0,goal-n);
   const rows=PRAYERS.map(p=>{
     const e=l[p.k],tm=t?t[p.k]:null,locked=!e&&s.requireTime&&tm&&now<tm;
-    const cls='pr'+(e?' done'+(e.p==='mosque'?' mosque':''):'')+(locked?' locked':'');
+    const cls='pr'+(e?' done'+(e.p!=='home'?' mosque':''):'')+(locked?' locked':'');
     let right;
-    if(e)right=`<span class="stars">${starStr(e.s)}</span><span class="tag ${e.p==='mosque'?'m':''}">${e.p==='mosque'?'🕌 في المسجد':'🏠 في البيت'}</span>`;
+    const ad=e&&adhkarOn(k)&&!e.a;
+    if(e)right=`<span class="stars">${starStr(e.s+(e.a||0))}</span><span class="tag ${e.p!=='home'?'m':''}">${PLACE[e.p][0]} ${PLACE[e.p][1]}</span>${ad?`<span class="tag" style="background:#f6d98b">📿 الأذكار +${k.adhkar.stars}</span>`:e.a?'<span class="tag">📿 ✓</span>':''}`;
     else if(locked)right=`<span class="btn-done">🔒</span><small style="font-size:11px;color:var(--muted)">بعد الأذان</small>`;
     else right=`<span class="btn-done">تمّ ✓</span><small style="font-size:11px;color:var(--muted)">+${starsFor(p.k,'home',k,pd)}${canMosque(k,p.k,pd)?' / 🕌 +'+starsFor(p.k,'mosque',k,pd):''}</small>`;
     const fri=p.k==='dhuhr'&&isFri(pd);
@@ -500,8 +568,9 @@ function khutbaCard(k,pd,key){
     return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>بعد صلاة الجمعة في المسجد، احكِ لنا ماذا قال الإمام: الموضوع فقط = +${ks.topic} نجوم، وملخّص الخطبة = +${ks.summary} نجوم.</p></div>`}
   if(!kh)return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>عن ماذا تكلّم الإمام اليوم؟ الموضوع فقط = <b>+${ks.topic}</b> ⭐ · ملخّص الخطبة = <b>+${ks.summary}</b> ⭐</p><button class="bt" id="khb">🎙️ احكِ لنا الخطبة</button></div>`;
   if(kh.status==='pending')return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>«${esc(kh.text.slice(0,140))}${kh.text.length>140?'…':''}»</p><p>⏳ في انتظار تقييم الوالدين</p><button class="bt" id="khr">تقييم (الوالدان)</button></div>`;
-  if(kh.status==='ok')return `<div class="card kh"><h4>🎙️ خطبة الجمعة ✓</h4><p>${kh.level==='summary'?'📝 ملخّص ممتاز':'📌 ذكرتَ الموضوع'} · +${kh.s} ⭐</p></div>`;
-  return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>لم يُقبل الملخّص. حاول الجمعة القادمة 🤍</p></div>`;
+  const msg=kh.msg?`<p style="background:rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;margin-top:8px">💌 ${esc(kh.msg)}</p>`:'';
+  if(kh.status==='ok')return `<div class="card kh"><h4>🎙️ خطبة الجمعة ✓</h4><p>${kh.level==='summary'?'📝 ملخّص ممتاز':'📌 ذكرتَ الموضوع'} · +${kh.s} ⭐</p>${msg}</div>`;
+  return `<div class="card kh"><h4>🎙️ خطبة الجمعة</h4><p>لم يُقبل الملخّص. حاول الجمعة القادمة 🤍</p>${msg}</div>`;
 }
 function khGuess(t){const w=(t||'').trim().split(/\s+/).filter(Boolean).length;return w>=20?'summary':'topic'}
 function listen(cb){
@@ -523,44 +592,81 @@ function askKhutba(){
     const key=dkey(prayerDay());k.khutba=k.khutba||{};k.khutba[key]={text:t,status:'pending',guess:khGuess(t),t:Date.now()};save();closeOv();render();toast('أُرسلت إلى الوالدين ✓')};
 }
 function rateKhutba(k,key,done){
-  const kh=k.khutba[key],ks=S.settings.khutba;
+  const kh=k.khutba[key],ks=S.settings.khutba,ai=S.settings.ai;
   ov(`<h2>تقييم الخطبة — ${esc(k.name)}</h2><div class="card" style="font-size:16px;line-height:1.9">${esc(kh.text)}</div>
-   <div class="sub">تقدير تلقائي (حسب الطول): ${kh.guess==='summary'?'📝 ملخّص':'📌 موضوع فقط'}</div>
+   ${ai.mode==='api'?`<button class="bt" id="aiapi">🤖 تحليل تلقائي بواسطة Claude</button>`:ai.mode==='share'?`<button class="bt" id="aishare">🤖 اسأل Claude (تطبيق Claude للوالدين)</button><div class="sub" style="font-size:13px">يفتح Claude بحسابكم مع ملخّص الطفل، ثم انسخوا رسالته والصقوها هنا.</div>`:''}
+   <div id="aiout"></div>
+   <div class="fld"><label>💌 رسالة تحفيزية للطفل (تظهر له في التطبيق)</label><textarea id="kmsg" placeholder="مثال: أحسنت الإنصات يا بطل…">${esc(kh.msg||'')}</textarea></div>
+   <div class="sub">تقدير تلقائي (حسب الطول): <b id="kg">${kh.guess==='summary'?'📝 ملخّص':'📌 موضوع فقط'}</b></div>
    <button class="bt" data-l="topic">📌 ذكر الموضوع فقط (+${ks.topic})</button>
    <button class="bt green" data-l="summary">📝 ملخّص جيد (+${ks.summary})</button>
    <button class="bt light" data-l="no">✕ غير مقبول</button>`);
-  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=b.dataset.l;
+  const pr=khPrompt(k,kh.text);
+  const sh=$('#aishare');if(sh)sh.onclick=()=>openClaudeApp(pr);
+  const ap=$('#aiapi');if(ap)ap.onclick=()=>{if(!ai.key)return toast('أضيفوا مفتاح Claude API في الإعدادات');ap.textContent='⏳ Claude يقرأ الملخّص…';ap.disabled=true;
+    askClaudeAPI(pr,r=>{ap.disabled=false;ap.textContent='🤖 إعادة التحليل';
+      if(!r||!r.ok){$('#aiout').innerHTML=`<div class="err">تعذّر الاتصال بـ Claude: ${esc(r&&r.error||'')}</div>`;return}
+      const j=parseJSON(r.text);if(!j){$('#aiout').innerHTML=`<div class="card">${esc(r.text)}</div>`;return}
+      kh.ai=j;save();
+      $('#aiout').innerHTML=`<div class="card"><h4>🤖 تحليل Claude</h4><div style="line-height:1.9;font-size:15px"><b>الموضوع:</b> ${esc(j.topic||'')}<br><b>التقييم:</b> ${{summary:'📝 ملخّص',topic:'📌 موضوع فقط',insufficient:'✕ غير كافٍ'}[j.level]||esc(j.level)}<br>${esc(j.analysis||'')}</div></div>`;
+      if(j.message)$('#kmsg').value=j.message;
+      const sug=j.level==='summary'?'summary':j.level==='topic'?'topic':'no';const sb=document.querySelector(`[data-l="${sug}"]`);if(sb)sb.style.outline='3px solid var(--gold)';});};
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=b.dataset.l;kh.msg=$('#kmsg').value.trim();
     if(l==='no'){kh.status='no';kh.s=0}else{kh.status='ok';kh.level=l;kh.s=l==='summary'?ks.summary:ks.topic}
     save();closeOv();if(l!=='no'&&k.id===S.current)celebrate(kh.s,'khutba','khutba','');(done||render)()});
 }
+
+/* ============ تحليل ملخّص الخطبة بواسطة Claude ============ */
+function khPrompt(k,text){const girl=k.gender==='girl';
+  return `أنت مُربٍّ مسلم لطيف. ${girl?'طفلة':'طفل'} اسمه${girl?'ا':''} «${k.name}»${k.age?' عمره'+(girl?'ا':'')+' '+k.age+' سنوات':''} حضر${girl?'ت':''} صلاة الجمعة، وهذا ما ${girl?'روته':'رواه'} عن خطبة الإمام:
+«${text}»
+1) هل ذكر${girl?'ت':''} الموضوع فقط، أم قدّم${girl?'ت':''} ملخّصًا فيه أفكار الخطبة؟ (topic أو summary أو insufficient)
+2) ما موضوع الخطبة في جملة؟
+3) تحليل قصير للوالدين (جملتان): ما الذي فهمه وما الذي ينقصه.
+4) رسالة تحفيزية للطفل بالعربية البسيطة (3 جمل، دافئة، بلا مبالغة) تشجّعه على الإنصات للخطبة القادمة.
+أجب بصيغة JSON فقط: {"level":"…","topic":"…","analysis":"…","message":"…"}`;
+}
+function parseJSON(t){try{const m=String(t).match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){return null}}
+function askClaudeAPI(prompt,cb){
+  const a=S.settings.ai;
+  if(window.Android&&Android.claude){window.onClaude=(r)=>{window.onClaude=null;cb(r)};Android.claude(a.key,a.model,prompt);return}
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:a.model,max_tokens:700,messages:[{role:'user',content:prompt}]})})
+   .then(r=>r.json()).then(j=>cb(j.content?{ok:true,text:j.content.map(c=>c.text||'').join('')}:{ok:false,error:(j.error&&j.error.message)||'خطأ'}))
+   .catch(e=>cb({ok:false,error:String(e)}));
+}
+function openClaudeApp(prompt){
+  const url='https://claude.ai/new?q='+encodeURIComponent(prompt.replace('أجب بصيغة JSON فقط','أجب بفقرات واضحة'));
+  if(window.Android&&Android.openUrl){Android.openUrl(url);return}
+  try{window.open(url,'_blank')}catch(e){}
+}
 function nStars(n){return n===1?'نجمة':n===2?'نجمتان':n+' نجوم'}
-function rulesCard(k){const g=rules(k),s=S.settings,girl=k.gender==='girl';
-  return `<div class="rules"><div class="rule"><b>🏠 في البيت</b>${nStars(g.home)} لكل صلاة، والفجر ${nStars(g.fajrHome)}</div>${
-   girl? (s.girl.mosqueMode==='never'&&k.mosque!==true?`<div class="rule"><b>🎁 الأسبوع</b>${s.weekGift} نجمة = هدية، ${s.weekBig} = جائزة كبرى</div>`:`<div class="rule m"><b>🕌 جمعة في المسجد</b>${nStars(g.jumua)}${s.girl.mosqueMode==='always'||k.mosque===true?` · وباقي الصلوات ${nStars(g.mosque)}`:''}</div>`)
-   : (canMosque(k)?`<div class="rule m"><b>🕌 في المسجد</b>${nStars(g.mosque)} لكل صلاة، الفجر ${nStars(g.fajrMosque)}، الجمعة ${nStars(g.jumua)}</div>`:`<div class="rule"><b>🎁 الأسبوع</b>${s.weekGift} نجمة = هدية، ${s.weekBig} = جائزة كبرى</div>`)}</div>`}
+function rulesCard(k){const g=rules(k),girl=k.gender==='girl',cm=canMosque(k)||(girl&&S.settings.girl.mosqueMode!=='never'&&k.mosque!==false);
+  return `<div class="rules" style="grid-template-columns:repeat(${2+(canJamaa(k)?1:0)-(cm?0:1)},1fr)"><div class="rule"><b>🏠 البيت</b>${nStars(g.home)}، الفجر ${nStars(g.fajrHome)}</div>${canJamaa(k)?`<div class="rule m"><b>👨‍👩‍👦 جماعة</b>${nStars(g.jamaa)}، الفجر ${nStars(g.fajrJamaa)}</div>`:''}${cm?`<div class="rule m"><b>🕌 المسجد</b>${girl&&S.settings.girl.mosqueMode==='friday'&&k.mosque!==true?'الجمعة '+nStars(g.jumua):nStars(g.mosque)+'، الفجر '+nStars(g.fajrMosque)+'، الجمعة '+nStars(g.jumua)}</div>`:''}</div>`}
 bind.today=function(){
   bindSwitcher();
   const kb=$('#khb');if(kb)kb.onclick=()=>askKhutba();
   const kr=$('#khr');if(kr)kr.onclick=()=>askPin(()=>rateKhutba(kid(),dkey(prayerDay())));
   document.querySelectorAll('.pr').forEach(b=>b.onclick=()=>{
     const pk=b.dataset.p,k=kid(),key=dkey(prayerDay()),e=dayLog(k,key)[pk];
-    if(e){const age=Date.now()-e.t;if(age<120000)return askUndo(pk);return toast('تمّت هذه الصلاة ✓')}
+    if(e){if(adhkarOn(k)&&!e.a)return openAdhkar(pk);const age=Date.now()-e.t;if(age<120000)return askUndo(pk);return toast('تمّت هذه الصلاة ✓')}
     if(b.dataset.x)return toast('لم يحن وقت هذه الصلاة بعد');
     askWhere(pk);
   });
 };
 function bind(){} // namespace
 function askWhere(pk){
-  const k=kid(),pd=prayerDay(),girl=k.gender==='girl';
-  const hs=starsFor(pk,'home',k,pd),ms=starsFor(pk,'mosque',k,pd),cm=canMosque(k,pk,pd);
+  const k=kid(),pd=prayerDay(),girl=k.gender==='girl',now=new Date();
   const jm=pk==='dhuhr'&&isFri(pd);
+  const opts=[['home',HOME_SVG,'في البيت','']];
+  if(canJamaa(k))opts.push(['jamaa',JAMAA_SVG,'جماعة في البيت','مع الوالدين أو الإخوة']);
+  if(canMosque(k,pk,pd))opts.push(['mosque',MOSQUE_SVG,jm?'صلاة الجمعة':'في المسجد','']);
+  const cells=opts.map(([w,svg,lab,sub])=>{const n=starsFor(pk,w,k,pd),op=w==='home'?null:groupOpen(pk,w,pd),lk=op&&now<op;
+    return `<button class="${w!=='home'?'m':''}" data-w="${w}"${lk?' data-lock="'+fmtT(op)+'" style="opacity:.55"':''}>${svg}<b>${lab}</b>${sub?`<small style="display:block;font-size:11px;color:var(--muted)">${sub}</small>`:''}<span class="stars">${'★'.repeat(Math.min(n,8))}</span>${lk?`<span class="badge" style="background:#cbb69c">🔒 بعد ${fmtT(op)}</span>`:w!=='home'?'<span class="badge">نجوم أكثر!</span>':''}</button>`}).join('');
   ov(`<h2>${girl?'صلّيتِ':'صلّيتَ'} ${pName(pk,pd)}؟</h2><div class="sub">${girl?'أين صلّيتِ':'أين صلّيت'} يا ${esc(k.name)}؟</div>
-   <div class="where" style="${cm?'':'grid-template-columns:1fr'}">
-    <button data-w="home">${HOME_SVG}<b>في البيت</b><span class="stars">${'★'.repeat(Math.min(hs,8))}</span></button>
-    ${cm?`<button class="m" data-w="mosque">${MOSQUE_SVG}<b>${jm?'صلاة الجمعة':'في المسجد'}</b><span class="stars">${'★'.repeat(Math.min(ms,8))}</span><span class="badge">نجوم أكثر!</span></button>`:''}
-   </div>
+   <div class="where" style="grid-template-columns:repeat(${Math.min(opts.length,3)},1fr)">${cells}</div>
    <button class="bt light" id="cx">لم أصلِّ بعد</button>`);
-  document.querySelectorAll('.where button').forEach(b=>b.onclick=()=>mark(pk,b.dataset.w));
+  document.querySelectorAll('.where button').forEach(b=>b.onclick=()=>{if(b.dataset.lock)return toast('صلاة '+(b.dataset.w==='mosque'?'المسجد':'الجماعة')+' لم تنتهِ بعد — يُفتح بعد '+b.dataset.lock);mark(pk,b.dataset.w)});
   $('#cx').onclick=closeOv;
 }
 function mark(pk,place){
@@ -574,7 +680,7 @@ function mark(pk,place){
   let extra='';
   if(before<S.settings.daily&&after>=S.settings.daily)extra=`🎁 ربحت جائزة اليوم: ${esc(k.daily)}`;
   else if(wBefore<S.settings.weekGift&&w.total>=S.settings.weekGift)extra=`🎉 وصلت إلى ${S.settings.weekGift} نجمة: ربحت هدية الأسبوع!`;
-  celebrate(s,pk,place,extra);
+  celebrate(s,pk,place,extra,adhkarOn(k));
   render();
 }
 function askUndo(pk){
@@ -582,15 +688,15 @@ function askUndo(pk){
   $('#u1').onclick=()=>{const k=kid(),key=dkey(prayerDay());delete k.log[key][pk];save();closeOv();render()};
   $('#u0').onclick=closeOv;
 }
-function celebrate(n,pk,place,extra){
+function celebrate(n,pk,place,extra,withAdhkar){
   const fri=pk==='dhuhr'&&place==='mosque'&&isFri();
-  const hd=pk==='khutba'?HADITH.khutba:fri?HADITH.jumua:place==='mosque'?HADITH.mosque:pk==='fajr'?HADITH.fajr:HADITH.any;
+  const hd=place==='adhkar'?HADITH.adhkar:pk==='khutba'?HADITH.khutba:fri?HADITH.jumua:place!=='home'?HADITH.mosque:pk==='fajr'?HADITH.fajr:HADITH.any;
   const c=document.createElement('div');c.className='cel';
-  c.innerHTML=`<div><div class="big">${place==='khutba'?'🎙️':place==='mosque'?'🕌':'🌟'}</div><h2>${CHEERS[Math.floor(Math.random()*CHEERS.length)]}</h2>
+  c.innerHTML=`<div><div class="big">${place==='adhkar'?'📿':place==='khutba'?'🎙️':place==='mosque'?'🕌':place==='jamaa'?'🤝':'🌟'}</div><h2>${CHEERS[Math.floor(Math.random()*CHEERS.length)]}</h2>
    <p style="font-size:24px;color:#f6d98b">+${n} ${n===1?'نجمة':n===2?'نجمتان':'نجوم'} ${'★'.repeat(Math.min(n,6))}</p>${extra?`<p style="font-weight:700">${extra}</p>`:''}
-   <div class="hd">${hd[0]}<small>${hd[1]}</small></div><p style="opacity:.7;font-size:13px;margin-top:18px">المس الشاشة للمتابعة</p></div>`;
+   <div class="hd">${hd[0]}<small>${hd[1]}</small></div>${withAdhkar?`<button class="bt" id="goadh" style="max-width:300px;margin:16px auto 0;background:#f6d98b;color:#4a2812;box-shadow:0 4px 0 #c98a2a">📿 أذكار ما بعد الصلاة (+${kid().adhkar.stars})</button>`:''}<p style="opacity:.7;font-size:13px;margin-top:18px">المس الشاشة للمتابعة</p></div>`;
   for(let i=0;i<18;i++){const s=document.createElement('span');s.className='fly';s.textContent=i%3?'⭐':'✨';const a=Math.random()*Math.PI*2,r=140+Math.random()*180;s.style.cssText=`left:50%;top:40%;--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;animation-delay:${Math.random()*.3}s`;c.appendChild(s)}
-  c.onclick=()=>c.remove();document.body.appendChild(c);
+  c.onclick=e=>{c.remove();if(e.target&&e.target.id==='goadh')openAdhkar(pk)};document.body.appendChild(c);
   chime(place==='mosque');
   try{window.Android&&Android.vibrate&&Android.vibrate()}catch(e){}
 }
@@ -687,7 +793,15 @@ function viewKidForm(){
   k._code=k._code||(k.code||[]).slice();
   return `<div class="sec" style="margin-top:4px"><h3>${exists?'تعديل '+esc(k.name):'طفل جديد'}</h3><button class="bt small light" id="bk">رجوع</button></div>
   <div class="card">${kidFields(k)}
+   <div class="fld"><label>العمر</label><input id="f_age" type="number" min="4" max="17" value="${k.age||''}" placeholder="مثال: 7"></div>
+   <div class="fld"><label>خيار «جماعة في البيت» (مع الوالدين أو الإخوة)</label>${segF('f_ja',[['1','مفعّل'],['0','غير مفعّل']],k.jamaa===false?0:1)}<div class="hint">مفيد إذا كان المسجد بعيدًا عن البيت.</div></div>
    <div class="fld"><label>خيار صلاة المسجد</label>${segF('f_m',girl?[['','حسب الإعداد العام'],['1','دائمًا'],['0','أبدًا']]:[['','مفعّل'],['0','غير مفعّل']],mv)}</div></div>
+  <div class="card"><h4>📿 برنامج أذكار ما بعد الصلاة</h4><div style="font-size:14px;color:var(--muted);line-height:1.8">يبدأ بآية الكرسي، ثم يُضاف ذكر جديد كل فترة تختارونها حتى يكتمل ${ADHKAR.length} أذكار ثابتة. كل صلاة مع أذكارها = نجوم إضافية.</div>
+   <div class="fld">${segF('f_ad',[['1','مفعّل'],['0','غير مفعّل']],k.adhkar&&k.adhkar.on?1:0)}</div>
+   <div class="num2">${numF('f_ade','إضافة ذكر جديد كل (أيام)',(k.adhkar&&k.adhkar.every)||ageEvery(k.age))}${numF('f_ads','نجوم إضافية لكل صلاة',(k.adhkar&&k.adhkar.stars)||1)}</div>
+   <div class="hint">مقترح حسب العمر: 7–8 سنوات كل 7 أيام · 9–10 كل 5 أيام · 11+ كل 3 أيام.</div>
+   ${k.adhkar&&k.adhkar.on?`<div style="margin-top:10px;font-size:14px">الآن: <b>${adhkarCount(k)}</b> من ${ADHKAR.length} — ${ADHKAR.slice(0,adhkarCount(k)).map(a=>a.t).join('، ')}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="bt small light" id="f_adm">− ذكر</button><button class="bt small light" id="f_adp">+ ذكر الآن</button><button class="bt small light" id="f_adr">إعادة من البداية</button></div>`:''}</div>
   <div class="card"><h4>🔒 الرمز السرّي للطفل</h4><div style="font-size:14px;color:var(--muted)">3 صور يحفظها الطفل، حتى لا يسجّل أحدٌ مكان أخيه أو أخته.</div>
    <div class="pin" id="f_cd">${[0,1,2].map(i=>`<span style="font-size:34px;min-width:44px;text-align:center;border-bottom:2px solid var(--brown)">${k._code[i]!=null?CODE_ICONS[k._code[i]]:''}</span>`).join('')}</div>
    <div class="codegrid">${CODE_ICONS.map((c,i)=>`<button data-c="${i}">${c}</button>`).join('')}</div>
@@ -699,8 +813,13 @@ bind.p_kid=function(){
   $('#f_m').querySelectorAll('button').forEach(b=>b.onclick=()=>{readKidFields(k);k.mosque=b.dataset.v==='1'?true:b.dataset.v==='0'?false:undefined;render()});
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{readKidFields(k);if(k._code.length>=3)k._code=[];k._code.push(+b.dataset.c);render()});
   $('#f_cx').onclick=()=>{readKidFields(k);k._code=[];render()};
+  const rd=()=>{readKidFields(k);readExtra(k)};
+  ['f_ja','f_ad'].forEach(id=>$('#'+id).querySelectorAll('button').forEach(b=>b.onclick=()=>{rd();$('#'+id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');rd();render()}));
+  const adj=(d)=>{rd();k.adhkar.extra=(k.adhkar.extra||0)+d;const c=adhkarCount(k);if(c<1||c>ADHKAR.length)k.adhkar.extra-=d;render()};
+  const m1=$('#f_adm');if(m1){m1.onclick=()=>adj(-1);$('#f_adp').onclick=()=>adj(1);$('#f_adr').onclick=()=>{rd();k.adhkar.start=dkey(prayerDay());k.adhkar.extra=0;render();toast('يبدأ من جديد بآية الكرسي')}}
   $('#bk').onclick=back;
   $('#sv').onclick=()=>{readKidFields(k);if(!k.name)return toast('اكتب الاسم');
+    readExtra(k);
     if(k._code.length&&k._code.length<3)return toast('الرمز السرّي = 3 صور');k.code=k._code.slice();delete k._code;
     const i=S.kids.findIndex(x=>x.id===k.id);if(i>=0)S.kids[i]=k;else S.kids.push(k);S.current=k.id;save();toast('تمّ الحفظ');back()};
   const d=$('#del');if(d)d.onclick=()=>{ov(`<h2>حذف ${esc(k.name)}؟</h2><div class="sub">سيُحذف سجلّه ونجومه نهائيًا.</div><button class="bt" id="y" style="background:#b23a2a;box-shadow:0 4px 0 #7d2419">نعم، احذف</button><button class="bt light" id="n">إلغاء</button>`);
@@ -711,12 +830,19 @@ function segF(id,opts,cur){return `<div class="seg" id="${id}">${opts.map(([v,l]
 function viewSettings(){
   const s=S.settings,b=s.boy,g=s.girl,ks=s.khutba;
   return `<div class="sec" style="margin-top:4px"><h3>الإعدادات</h3><button class="bt small light" id="bk">رجوع</button></div>
-  <div class="card"><h4>👦 نجوم الأولاد</h4><div class="num2">${numF('b_home','🏠 صلاة في البيت',b.home)}${numF('b_fh','🏠 الفجر في البيت',b.fajrHome)}${numF('b_m','🕌 صلاة في المسجد',b.mosque)}${numF('b_fm','🕌 الفجر في المسجد',b.fajrMosque)}</div>${numF('b_j','🕌 صلاة الجمعة في المسجد',b.jumua)}</div>
-  <div class="card"><h4>👧 نجوم البنات</h4><div class="num2">${numF('g_home','🏠 صلاة في البيت',g.home)}${numF('g_fh','🏠 الفجر في البيت',g.fajrHome)}</div>${numF('g_j','🕌 صلاة الجمعة في المسجد',g.jumua)}
+  <div class="card"><h4>👦 نجوم الأولاد</h4><div class="num2">${numF('b_home','🏠 صلاة في البيت',b.home)}${numF('b_fh','🏠 الفجر في البيت',b.fajrHome)}${numF('b_ja','👨‍👩‍👦 جماعة في البيت',b.jamaa)}${numF('b_fj','👨‍👩‍👦 الفجر جماعة',b.fajrJamaa)}${numF('b_m','🕌 صلاة في المسجد',b.mosque)}${numF('b_fm','🕌 الفجر في المسجد',b.fajrMosque)}</div>${numF('b_j','🕌 صلاة الجمعة في المسجد',b.jumua)}</div>
+  <div class="card"><h4>👧 نجوم البنات</h4><div class="num2">${numF('g_home','🏠 صلاة في البيت',g.home)}${numF('g_fh','🏠 الفجر في البيت',g.fajrHome)}${numF('g_ja','👨‍👩‍👦 جماعة في البيت',g.jamaa)}${numF('g_fj','👨‍👩‍👦 الفجر جماعة',g.fajrJamaa)}</div>${numF('g_j','🕌 صلاة الجمعة في المسجد',g.jumua)}
    <div class="fld"><label>خيار «في المسجد» للبنات</label>${segF('g_mm',[['friday','الجمعة فقط'],['always','كل الصلوات'],['never','أبدًا']],g.mosqueMode)}<div class="hint">«الجمعة فقط» يناسب الجزائر: المساجد مفتوحة للنساء يوم الجمعة.</div></div>
    <div class="num2">${numF('g_m','🕌 صلاة أخرى في المسجد',g.mosque)}${numF('g_fm','🕌 الفجر في المسجد',g.fajrMosque)}</div></div>
   <div class="card"><h4>🎙️ خطبة الجمعة</h4><div class="fld">${segF('k_on',[['1','مفعّلة'],['0','غير مفعّلة']],ks.on?1:0)}</div>
    <div class="num2">${numF('k_t','📌 ذكر الموضوع فقط',ks.topic)}${numF('k_s','📝 ملخّص الخطبة',ks.summary)}</div><div class="hint">الطفل يتكلّم أو يكتب، والوالدان يقيّمان قبل احتساب النجوم.</div></div>
+  <div class="card"><h4>⏱️ الإقامة ومدة الصلاة</h4><div class="hint" style="margin-bottom:6px">خيار «في المسجد» يُفتح بعد: الأذان + دقائق الإقامة + مدة الصلاة. وخيار «جماعة في البيت» بعد: الأذان + مدة الصلاة.</div>
+   <div class="num2">${PRAYERS.map(p=>numF('t_'+p.k,'دقائق الإقامة — '+p.n,S.settings.timing.iqama[p.k])).join('')}${numF('t_j','الجمعة: من الأذان إلى الصلاة (مع الخطبة)',S.settings.timing.jumua)}</div>${numF('t_d','مدة الصلاة (دقائق)',S.settings.timing.duration)}</div>
+  <div class="card"><h4>🤖 Claude لتحليل خطبة الجمعة</h4>${segF('ai_m',[['share','تطبيق Claude'],['api','تلقائي (API)'],['off','بدون']],S.settings.ai.mode)}
+   <div class="hint" style="margin:8px 0">• <b>تطبيق Claude</b>: يفتح Claude بحساب أحد الوالدين مع ملخّص الطفل، ثم تنسخون الرسالة التحفيزية. مجاني ضمن اشتراككم.<br>• <b>تلقائي</b>: يحتاج مفتاح API من console.anthropic.com (يُدفع حسب الاستعمال، بضعة سنتيمات للتحليل). المفتاح يبقى في هذا الهاتف فقط.</div>
+   <div class="fld"><label>مفتاح Claude API (للوضع التلقائي)</label><input id="ai_k" type="password" autocomplete="off" placeholder="${S.settings.ai.key?'•••••••• (محفوظ — اتركه فارغًا للإبقاء)':'sk-ant-…'}"></div>
+   <div class="fld"><label>النموذج</label><select id="ai_md">${[['claude-haiku-5-5','Claude Haiku (سريع واقتصادي)'],['claude-sonnet-5-5','Claude Sonnet (أدقّ)']].map(([v,l])=>`<option value="${v}" ${v===S.settings.ai.model?'selected':''}>${l}</option>`).join('')}</select></div>
+   ${S.settings.ai.key?'<button class="bt small light" id="ai_del">حذف المفتاح</button>':''}</div>
   <div class="card"><h4>🎯 الأهداف</h4><div class="num2">${numF('s_d','الجائزة اليومية',s.daily)}${numF('s_wg','الهدية الأسبوعية',s.weekGift)}</div>${numF('s_wb','الجائزة الكبرى (مع الفجر كل يوم)',s.weekBig)}
    <div class="fld"><label>بداية الأسبوع</label><select id="s_ws">${[6,0,5,1].map(d=>`<option value="${d}" ${d===s.weekStart?'selected':''}>${DAYN[d]}</option>`).join('')}</select></div></div>
   <div class="card"><h4>🕰️ أوقات الصلاة</h4>${cityField(s.city)}
@@ -726,13 +852,16 @@ function viewSettings(){
   <button class="bt" id="sv">حفظ الإعدادات</button>`;
 }
 bind.p_settings=function(){
+  const ad=$('#ai_del');if(ad)ad.onclick=()=>{S.settings.ai.key='';save();render();toast('حُذف المفتاح')};
   document.querySelectorAll('#view .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
   $('#bk').onclick=back;
   $('#sv').onclick=()=>{
     const s=S.settings,n=(id,def)=>{const v=parseInt($('#'+id).value,10);return isNaN(v)?def:Math.max(0,Math.min(99,v))},sv=id=>$('#'+id+' .on').dataset.v;
-    Object.assign(s.boy,{home:n('b_home',1),fajrHome:n('b_fh',3),mosque:n('b_m',2),fajrMosque:n('b_fm',5),jumua:n('b_j',5)});
-    Object.assign(s.girl,{home:n('g_home',2),fajrHome:n('g_fh',3),mosque:n('g_m',3),fajrMosque:n('g_fm',5),jumua:n('g_j',6),mosqueMode:sv('g_mm')});
+    Object.assign(s.boy,{home:n('b_home',1),fajrHome:n('b_fh',3),jamaa:n('b_ja',2),fajrJamaa:n('b_fj',4),mosque:n('b_m',3),fajrMosque:n('b_fm',5),jumua:n('b_j',5)});
+    Object.assign(s.girl,{home:n('g_home',2),fajrHome:n('g_fh',3),jamaa:n('g_ja',3),fajrJamaa:n('g_fj',4),mosque:n('g_m',3),fajrMosque:n('g_fm',5),jumua:n('g_j',6),mosqueMode:sv('g_mm')});
     Object.assign(s.khutba,{on:sv('k_on')==='1',topic:n('k_t',3),summary:n('k_s',7)});
+    PRAYERS.forEach(p=>s.timing.iqama[p.k]=n('t_'+p.k,s.timing.iqama[p.k]));s.timing.jumua=n('t_j',40);s.timing.duration=n('t_d',15);
+    s.ai.mode=sv('ai_m');s.ai.model=$('#ai_md').value;const kk=$('#ai_k').value.trim();if(kk)s.ai.key=kk;
     s.daily=n('s_d',7)||1;s.weekGift=n('s_wg',35)||1;s.weekBig=n('s_wb',49)||1;s.weekStart=+$('#s_ws').value;
     const ci=+$('#f_city').value;s.city=ci;s.lat=CITIES[ci][1];s.lng=CITIES[ci][2];
     s.requireTime=sv('s_rt')==='1';s.sound=sv('s_snd')==='1';
@@ -743,19 +872,18 @@ bind.p_settings=function(){
 function viewHistory(){
   const k=kid();let html='';
   for(let i=0;i<21;i++){const d=addDays(prayerDay(),-i),key=dkey(d),l=dayLog(k,key);
-    html+=`<div class="dl"><div><b>${greg(d)}</b><div style="font-size:12px;color:var(--muted)">${dayStars(k,key)} نجمة</div></div><div class="pp">${PRAYERS.map(p=>{const e=l[p.k];return `<span class="${e?(e.p==='mosque'?'m':'h'):''}" data-d="${key}" data-p="${p.k}">${p.n.replace('ال','').slice(0,2)}</span>`}).join('')}</div></div>`}
+    html+=`<div class="dl"><div><b>${greg(d)}</b><div style="font-size:12px;color:var(--muted)">${dayStars(k,key)} نجمة</div></div><div class="pp">${PRAYERS.map(p=>{const e=l[p.k];return `<span class="${e?(e.p==='home'?'h':'m'):''}" data-d="${key}" data-p="${p.k}">${p.n.replace('ال','').slice(0,2)}</span>`}).join('')}</div></div>`}
   return `${kidSwitcher()}<div class="sec" style="margin-top:4px"><h3>سجلّ ${esc(k.name)}</h3><button class="bt small light" id="bk">رجوع</button></div>
-  <div class="card" style="font-size:13px;color:var(--muted)">المس أيّ صلاة لتغييرها: فارغة ← البيت ← المسجد ← فارغة.<br><span style="background:#f6d98b;padding:0 6px;border-radius:6px">بيت</span> <span style="background:var(--mosque);color:#fff;padding:0 6px;border-radius:6px">مسجد</span></div>
+  <div class="card" style="font-size:13px;color:var(--muted)">المس أيّ صلاة لتغييرها: فارغة ← البيت ← الجماعة ← المسجد ← فارغة.<br><span style="background:#f6d98b;padding:0 6px;border-radius:6px">بيت</span> <span style="background:var(--mosque);color:#fff;padding:0 6px;border-radius:6px">مسجد</span></div>
   <div class="card">${html}</div>`;
 }
 bind.p_history=function(){
   bindSwitcher();$('#bk').onclick=back;
   document.querySelectorAll('.pp span').forEach(b=>b.onclick=()=>{
     const k=kid(),key=b.dataset.d,pk=b.dataset.p;k.log[key]=k.log[key]||{};const e=k.log[key][pk];
-    const d=fromKey(key),mos=canMosque(k,pk,d);
-    if(!e)k.log[key][pk]={p:'home',s:starsFor(pk,'home',k,d),t:0};
-    else if(e.p==='home'&&mos)k.log[key][pk]={p:'mosque',s:starsFor(pk,'mosque',k,d),t:0};
-    else delete k.log[key][pk];
+    const d=fromKey(key),cyc=['home'].concat(canJamaa(k)?['jamaa']:[],canMosque(k,pk,d)?['mosque']:[]);
+    const i=e?cyc.indexOf(e.p):-1;
+    if(i+1<cyc.length)k.log[key][pk]={p:cyc[i+1],s:starsFor(pk,cyc[i+1],k,d),t:0,a:e&&e.a||0};else delete k.log[key][pk];
     save();render();
   });
 };

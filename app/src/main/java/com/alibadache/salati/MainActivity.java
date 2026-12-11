@@ -18,7 +18,15 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 import java.util.ArrayList;
 
@@ -99,6 +107,58 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
 
+        /** فتح رابط (تطبيق Claude أو المتصفح) */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+            });
+        }
+
+        /** تحليل ملخّص الخطبة عبر Claude API (المفتاح محفوظ في هاتف الوالدين فقط) */
+        @JavascriptInterface
+        public void claude(final String key, final String model, final String prompt) {
+            new Thread(() -> {
+                JSONObject out = new JSONObject();
+                HttpURLConnection c = null;
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("model", model);
+                    body.put("max_tokens", 700);
+                    JSONArray msgs = new JSONArray();
+                    msgs.put(new JSONObject().put("role", "user").put("content", prompt));
+                    body.put("messages", msgs);
+                    c = (HttpURLConnection) new URL("https://api.anthropic.com/v1/messages").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setConnectTimeout(20000);
+                    c.setReadTimeout(60000);
+                    c.setDoOutput(true);
+                    c.setRequestProperty("content-type", "application/json");
+                    c.setRequestProperty("x-api-key", key);
+                    c.setRequestProperty("anthropic-version", "2023-06-01");
+                    try (OutputStream os = c.getOutputStream()) { os.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+                    int code = c.getResponseCode();
+                    InputStream is = code < 400 ? c.getInputStream() : c.getErrorStream();
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192]; int n;
+                    while (is != null && (n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                    JSONObject j = new JSONObject(bo.toString("UTF-8"));
+                    if (code < 400) {
+                        StringBuilder sb = new StringBuilder();
+                        JSONArray content = j.optJSONArray("content");
+                        for (int i = 0; content != null && i < content.length(); i++) sb.append(content.getJSONObject(i).optString("text"));
+                        out.put("ok", true).put("text", sb.toString());
+                    } else {
+                        JSONObject e = j.optJSONObject("error");
+                        out.put("ok", false).put("error", e != null ? e.optString("message") : ("HTTP " + code));
+                    }
+                } catch (Exception e) {
+                    try { out.put("ok", false).put("error", "لا يوجد اتصال بالإنترنت"); } catch (Exception ignored) { }
+                } finally { if (c != null) c.disconnect(); }
+                sendClaude(out);
+            }).start();
+        }
+
         /** التعرّف على صوت الطفل (خطبة الجمعة) عبر خدمة التعرّف على الكلام في الهاتف */
         @JavascriptInterface
         public void listen(final String lang) {
@@ -114,6 +174,11 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private void sendClaude(JSONObject r) {
+        final String js = "try{window.onClaude&&window.onClaude(" + r.toString() + ")}catch(e){}";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
 
     private void sendSpeech(String text) {
