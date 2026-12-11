@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// Signature de publication : lue depuis les secrets GitHub (voir GUIDE) — sinon version de test signée debug
+def ksFile = System.getenv("SALATI_KEYSTORE") ?: "salati-upload.jks"
+def hasKs = file(ksFile).exists() && System.getenv("SALATI_STORE_PASSWORD")
+
+android {
+    namespace 'com.alibadache.salati'
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.alibadache.salati"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        if (hasKs) {
+            upload {
+                storeFile file(ksFile)
+                storePassword System.getenv("SALATI_STORE_PASSWORD")
+                keyAlias System.getenv("SALATI_KEY_ALIAS") ?: "salati"
+                keyPassword System.getenv("SALATI_KEY_PASSWORD") ?: System.getenv("SALATI_STORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKs ? signingConfigs.upload : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ['woff2'] }
+}

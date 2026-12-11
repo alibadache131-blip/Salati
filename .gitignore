@@ -1,0 +1,7 @@
+*.jks
+*.keystore
+*.base64.txt
+A_GARDER_SECRET.txt
+build/
+.gradle/
+local.properties
