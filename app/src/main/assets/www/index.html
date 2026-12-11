@@ -250,6 +250,17 @@ input,select{font-family:inherit;font-size:17px;color:var(--ink)}
 .pimg{position:relative;width:100%;aspect-ratio:941/1672;overflow:hidden;background:#fbf3e6;border-radius:0 0 26px 26px}
 .pimg img{display:block;width:100%;height:auto}
 .pimg.c{aspect-ratio:941/760}
+.whov{position:absolute;left:0;right:0;top:0;height:19.2%;padding:8px 12px 6px;background:rgba(255,251,244,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid rgba(176,112,58,.18);display:flex;flex-direction:column;gap:4px;z-index:2}
+.whov h3{margin:0;font-family:Amiri,serif;font-size:19px;color:var(--brown-d);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.whov h3 button{font-family:Tajawal;font-size:12px;font-weight:700;background:rgba(255,255,255,.85);border:1.5px solid #e2cda9;border-radius:99px;padding:4px 10px;color:var(--brown);flex:none}
+.whov .row{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px;flex:1;align-items:center}
+.whov .kc{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.8);border:1.5px solid #ecdcc3;border-radius:16px;padding:5px 8px;min-width:76px}
+.whov .kc .av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#f3e6cf;border:2px solid #fff}
+.whov .kc b{font-family:Amiri,serif;font-size:16px;color:var(--brown);line-height:1}
+.whov .kc small{font-size:10px;color:var(--muted)}
+.whov .kc.ok small{color:var(--mosque)}
+.whov .done{font-family:Amiri,serif;font-size:17px;color:var(--mosque);text-align:center;flex:1;display:grid;place-items:center}
+.homeb{width:44px;height:44px;border-radius:14px;background:#fff;border:1.5px solid #ecdcc3;box-shadow:var(--shadow);font-size:22px;flex:none}
 .pimg.c img{transform:translateY(-18.5%)}
 .splash .pimg{border-radius:0;max-height:100vh}
 .gd .pg{display:block;width:100%;border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px;border:1.5px solid #ecdcc3;background:#fff}
@@ -329,7 +340,8 @@ const DEF_SETTINGS={place:'الجزائر العاصمة',locMode:'city',lat:36.
   khutba:{on:true,topic:3,summary:7},
   // الدقائق بين الأذان والإقامة + مدة الصلاة: خيار المسجد/الجماعة لا يُفتح قبل انتهائها
   timing:{iqama:{fajr:20,dhuhr:15,asr:10,maghrib:5,isha:10},jumua:40,duration:15},
-  ai:{mode:'share',key:'',model:'claude-haiku-5-5'}};
+  ai:{mode:'share',key:'',model:'claude-haiku-5-5'},
+  intro:{on:true,vol:70}};
 let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){
   const o=s.settings||{};
@@ -342,6 +354,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.kids){
   if(o.boy&&o.boy.jamaa==null&&st.boy.mosque===2)st.boy.mosque=3;
   st.timing=Object.assign({},DEF_SETTINGS.timing,o.timing||{});st.timing.iqama=Object.assign({},DEF_SETTINGS.timing.iqama,(o.timing||{}).iqama||{});
   st.ai=Object.assign({},DEF_SETTINGS.ai,o.ai||{});
+  st.intro=Object.assign({},DEF_SETTINGS.intro,o.intro||{});
   // v1.3: المدينة باسمها بدل رقمها في القائمة القديمة
   const OLD=['الجزائر العاصمة','وهران','قسنطينة','عنابة','البليدة','سطيف','باتنة','تلمسان','بجاية','تيزي وزو','الشلف','المدية','مستغانم','الجلفة','سكيكدة','بسكرة','ورقلة','غرداية','بشار','تمنراست','مكة المكرمة','المدينة المنورة'];
   if(!o.place&&o.city!=null){st.place=OLD[o.city]||'';st.locMode='city'}delete st.city;
@@ -514,6 +527,7 @@ function render(){
   const rk=(S?'1':'0')+route+(draft?'d':'');const chg=rk!==lastR;lastR=rk;
   if(!S){$('#tabs').classList.add('hide');v.innerHTML=viewWelcome();bindWelcome();if(chg)v.scrollTop=0;return}
   if(S.locked&&S.kids.length>1)route='who';
+  if(route==='who'&&!S.kids.length)route='today';
   $('#tabs').classList.toggle('hide',route==='who');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===route||(route.startsWith('p_')&&b.dataset.r==='parent')));
   const f={who:viewWho,guide:viewGuide,today:viewToday,week:viewWeek,rewards:viewRewards,parent:viewParent,p_kid:viewKidForm,p_settings:viewSettings,p_history:viewHistory}[route]||viewToday;
@@ -639,16 +653,14 @@ let whoAll=false;
 function viewWho(){
   const pk=currentPrayer(),pd=prayerDay(),nm=pk?pName(pk,pd):'';
   const list=S.kids.map(k=>({k,st:kidPending(k,pk)})),pend=list.filter(x=>x.st.pend),show=whoAll||!pk?list:pend;
-  const btn=({k,st})=>`<button data-k="${k.id}"><div class="av">${kidAv(k)}</div><b>${esc(k.name)}</b><div style="font-size:13px;color:${st.pend?'var(--muted)':'var(--mosque)'}">${pk?st.lab:''}${k.code&&k.code.length?' · 🔒':''}</div></button>`;
-  return `<div style="margin:-14px -16px 0">${posterHTML(true)}</div><div class="who-pend">
-   ${pk&&!whoAll&&!pend.length?`<h3>ما شاء الله! الجميع صلّى ${nm} 🌟</h3><div class="sub" style="text-align:center;color:var(--muted)">نلتقي في الصلاة القادمة إن شاء الله</div>`
-     :`<h3>${pk?(whoAll?'كل الأطفال':'من لم يُصلِّ '+nm+' بعد؟'):'من سيُسجّل صلاته الآن؟'}</h3>`}
-   <div class="who">${show.map(btn).join('')}</div>
-   ${pk?`<button class="bt light" id="wall">${whoAll?'عرض من لم يُصلِّ فقط':'عرض كل الأطفال'}</button>`:''}</div>`;
+  const chip=({k,st})=>`<button class="kc ${st.pend?'':'ok'}" data-k="${k.id}"><span class="av">${kidAv(k)}</span><b>${esc(k.name)}</b><small>${pk?st.lab:''}${k.code&&k.code.length?' 🔒':''}</small></button>`;
+  const title=pk?(whoAll?'كل الأطفال':'من لم يُصلِّ '+nm+' بعد؟'):'من سيُسجّل صلاته الآن؟';
+  const body=pk&&!whoAll&&!pend.length?`<div class="done">ما شاء الله! الجميع صلّى ${nm} 🌟</div>`:`<div class="row">${show.map(chip).join('')}</div>`;
+  return `<div style="margin:-14px -16px 0;position:relative">${posterHTML()}<div class="whov"><h3><span>${!pend.length&&pk&&!whoAll?'':title}</span>${pk?`<button id="wall">${whoAll?'من لم يُصلِّ فقط':'كل الأطفال'}</button>`:''}</h3>${body}</div></div>`;
 }
-bind.who=function(){document.querySelectorAll('.who button').forEach(b=>b.onclick=()=>{whoAll=false;enterKid(b.dataset.k)});const w=$('#wall');if(w)w.onclick=()=>{whoAll=!whoAll;render()}};
+bind.who=function(){document.querySelectorAll('.whov .kc').forEach(b=>b.onclick=()=>{whoAll=false;enterKid(b.dataset.k)});const w=$('#wall');if(w)w.onclick=()=>{whoAll=!whoAll;render()}};
 /* بعد تسجيل الصلاة (والأذكار): الرجوع إلى صفحة الاستقبال لبقية الإخوة */
-function returnHome(){if(S&&S.kids.length>1){S.locked=true;whoAll=false;hist=[];closeOv();route='who';render()}}
+function returnHome(){if(!S)return;S.locked=S.kids.length>1;whoAll=false;hist=[];closeOv();route='who';render()}
 function viewToday(){
   const k=kid(),now=new Date(),pd=prayerDay(now),key=dkey(pd),t=times(pd),l=dayLog(k,key),n=dayStars(k,key),s=S.settings;
   const goal=s.daily,left=Math.max(0,goal-n);
@@ -664,7 +676,7 @@ function viewToday(){
     return `<button class="${cls}" data-p="${p.k}"${e||locked?' data-x="1"':''}>${prayerIcon(p.k)}<div class="nm"><b>${pName(p.k,pd)}</b><small>${tm?fmtT(tm):''}${p.k==='fajr'?' · نجوم مضاعفة ⭐⭐⭐':''}${fri?' · 🕌 يوم الجمعة: نجوم أكثر':''}</small></div><div class="st">${right}</div></button>`;
   }).join('');
   return `${kidSwitcher()}
-  <div class="top"><div class="av">${kidAv(k)}</div><div class="hello"><small>السلام عليكم</small><b>${esc(k.name)}</b></div><span class="chip">⭐ ${weekInfo(k,pd).total} هذا الأسبوع</span></div>
+  <div class="top"><button class="homeb" id="gohome" title="الاستقبال">🏠</button><div class="av">${kidAv(k)}</div><div class="hello"><small>السلام عليكم</small><b>${esc(k.name)}</b></div><span class="chip">⭐ ${weekInfo(k,pd).total} هذا الأسبوع</span></div>
   <div class="dates"><span>${greg(pd)}</span><span>${hijri(pd)}</span></div>
   <div class="jar">${jarSVG(n,goal)}<div class="txt"><div class="num">${n}</div><div class="lbl">نجمة في جرّتي اليوم</div>
    <div class="bar"><i style="width:${Math.min(100,n/goal*100)}%"></i></div>
@@ -761,6 +773,7 @@ bind.today=function(){
   bindSwitcher();
   const kb=$('#khb');if(kb)kb.onclick=()=>askKhutba();
   const gl=$('#golearn');if(gl)gl.onclick=()=>go('guide');
+  const gh=$('#gohome');if(gh)gh.onclick=returnHome;
   const kr=$('#khr');if(kr)kr.onclick=()=>askPin(()=>rateKhutba(kid(),dkey(prayerDay())));
   document.querySelectorAll('.pr').forEach(b=>b.onclick=()=>{
     const pk=b.dataset.p,k=kid(),key=dkey(prayerDay()),e=dayLog(k,key)[pk];
@@ -1019,11 +1032,17 @@ function viewSettings(){
    <div class="card" style="background:var(--paper2);margin:6px 0 0" id="s_prev">${prevTimes()}</div>
    <div class="fld"><label>فتح الصلاة بعد أذانها فقط</label>${segF('s_rt',[['1','نعم'],['0','لا']],s.requireTime?1:0)}</div>
    <div class="fld"><label>صوت الاحتفال</label>${segF('s_snd',[['1','مفعّل'],['0','صامت']],s.sound?1:0)}</div></div>
+  <div class="card"><h4>🔊 تلاوة الافتتاح</h4><div class="hint" style="margin-bottom:6px">﴿وَأْمُرْ أَهْلَكَ بِالصَّلَاةِ وَاصْطَبِرْ عَلَيْهَا﴾ — الشيخ محمد صدّيق المنشاوي، عند فتح التطبيق.</div>
+   ${segF('i_on',[['1','مفعّلة'],['0','غير مفعّلة']],s.intro.on?1:0)}
+   <div class="fld"><label>مستوى الصوت: <b id="i_vl">${s.intro.vol}%</b></label><input id="i_vol" type="range" min="0" max="100" step="5" value="${s.intro.vol}" style="width:100%;accent-color:#7a4423;padding:0;border:0"></div>
+   <button class="bt small light" id="i_test">▶️ تجربة</button></div>
   <div class="card"><h4>🔑 رمز الوالدين</h4><div class="fld"><input id="s_pin" inputmode="numeric" maxlength="4" placeholder="رمز جديد (اتركه فارغًا للإبقاء)"></div></div>
   <button class="bt" id="sv">حفظ الإعدادات</button>`;
 }
 function prevTimes(){const t=times(prayerDay());return t?`<b>أوقات اليوم:</b> ${PRAYERS.map(p=>p.n+' '+fmtT(t[p.k])).join(' · ')}`:''}
 bind.p_settings=function(){
+  const iv=$('#i_vol');iv.oninput=()=>{$('#i_vl').textContent=iv.value+'%';if(introAudio)introAudio.volume=iv.value/100};
+  $('#i_test').onclick=()=>playIntro(iv.value/100,true);
   window._onMethod=m=>{$('#s_meth').value=m};
   // cityField was rendered with a fresh draft; bind it
   bindCity(window._onMethod);
@@ -1040,6 +1059,7 @@ bind.p_settings=function(){
     s.daily=n('s_d',7)||1;s.weekGift=n('s_wg',35)||1;s.weekBig=n('s_wb',49)||1;s.weekStart=+$('#s_ws').value;
     const L=locDraft;if(L){if(L.locMode==='manual'&&(isNaN(L.lat)||isNaN(L.lng)||Math.abs(L.lat)>90||Math.abs(L.lng)>180))return toast('إحداثيات غير صحيحة');Object.assign(s,{place:L.place,lat:+L.lat,lng:+L.lng,locMode:L.locMode})}
     s.method=$('#s_meth').value;s.madhab=sv('s_mz');PRAYERS.forEach(p=>{const v=parseInt($('#a_'+p.k).value,10);s.adj[p.k]=isNaN(v)?0:Math.max(-30,Math.min(30,v))});locDraft=null;
+    s.intro.on=sv('i_on')==='1';s.intro.vol=+$('#i_vol').value;stopIntro();
     s.requireTime=sv('s_rt')==='1';s.sound=sv('s_snd')==='1';
     const p=$('#s_pin').value.trim();if(p){if(!/^\d{4}$/.test(p))return toast('الرمز 4 أرقام');S.pin=p}
     save();toast('تمّ الحفظ');back();
@@ -1139,6 +1159,13 @@ function boySVG(){
 function posterHTML(compact){
   return compact?`<div class="pimg c"><img src="img/poster.jpg" alt="امنح طفلك أجمل بداية"></div>`:`<div class="pimg"><img src="img/poster.jpg" alt="امنح طفلك أجمل بداية"></div>`;
 }
+let introAudio=null;
+function playIntro(vol,force){
+  try{if(!force&&(!S||!S.settings.intro.on))return;stopIntro();
+    introAudio=new Audio('audio/intro.mp3');introAudio.volume=Math.max(0,Math.min(1,vol==null?S.settings.intro.vol/100:vol));
+    const p=introAudio.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+}
+function stopIntro(){try{if(introAudio){introAudio.pause();introAudio=null}}catch(e){}}
 function splash(){
   const d=document.createElement('div');d.className='splash';
   d.style.justifyContent='center';d.style.background='#fbf3e6';d.innerHTML=`<div style="width:100%;max-width:520px;position:relative">${posterHTML()}</div>`;
@@ -1146,11 +1173,11 @@ function splash(){
   document.body.appendChild(d);setTimeout(()=>d.onclick&&d.onclick(),2300);
 }
 /* ============ تشغيل ============ */
-if(S&&S.kids.length>1)S.locked=true;
+if(S){S.locked=S.kids.length>1;route='who'}
 render();
-if(S)splash();
+if(S){splash();playIntro()}
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();stopIntro();return}
   if(S&&S.kids.length>1&&Date.now()-hiddenAt>60000&&hiddenAt){S.locked=true;closeOv();hist=[];render()}});
 // تحديث الشاشة كل دقيقة (فتح الصلوات بعد الأذان)
 setInterval(()=>{if(S&&route==='today'&&!document.querySelector('.ov,.cel'))render()},60000);
